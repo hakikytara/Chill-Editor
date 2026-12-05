@@ -16,7 +16,7 @@ def main():
     lines = []
     mode = 'COMMAND'
     
-    print("--- Chill Editor v0.08 ---")
+    print("--- Chill Editor v0.09 ---")
     print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
 
     while True:
@@ -220,6 +220,20 @@ def main():
                 else:
                     print(f"Baris {target_idx + 1} tidak ditemukan.")
                 continue
+
+            elif cmd == "?" or cmd == "help":
+                print("--- Chill Editor Help ---")
+                print("  i             - Enter Write Mode to insert text at the end")
+                print("  a / a<num>    - Append text flexibly (e.g., a1)")
+                print("  c<num>        - Change/edit an existing line (e.g., c1)")
+                print("  ls / ls<num>  - List all lines or a specific line")
+                print("  dl<num>       - Delete a specific line (e.g., dl1)")
+                print("  da            - Delete all lines")
+                print("  w <file>      - Save the file")
+                print("  qw <file>     - Save and exit")
+                print("  q             - Quit Chill")
+                print("  qq            - Force quit without saving")
+                print("  ? or help     - Show this help menu")
 
             else:
                 if cmd:
