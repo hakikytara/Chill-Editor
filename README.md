@@ -17,9 +17,20 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `qq` Force quit without saving anything.
 
 ## How to Run
-Make sure you have at least Python 3 installed on your Linux / WSL environment, then run:
+Make sure you have at least Python 3 installed on your Linux / WSL Environment, follow these simple steps:
 
-```bash
-python3 chill.py
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/hakikytara/Chill-Editor.git](https://github.com/hakikytara/Chill-Editor.git)
+
+2. Navigate into the project directory:
+   ```bash
+   cd Chill-Editor
+
+3. Then Run the editor using Python 3:
+   ```bash
+   python3 chill.py
+
+And voila, you've been use Chill Editor.
 
 
