@@ -21,7 +21,7 @@ Make sure you have at least Python 3 installed on your Linux / WSL Environment, 
 
 1. **Clone the repository:**
    ```bash
-   git clone [https://github.com/hakikytara/Chill-Editor.git](https://github.com/hakikytara/Chill-Editor.git)
+   git clone https://github.com/hakikytara/Chill-Editor.git
 
 2. Navigate into the project directory:
    ```bash
