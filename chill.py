@@ -3,7 +3,6 @@ import termios
 import tty
 
 def get_char():
-    """Membaca satu karakter dari terminal secara langsung tanpa perlu tekan Enter (untuk deteksi ESC)."""
     fd = sys.stdin.fileno()
     old_settings = termios.tcgetattr(fd)
     try:
@@ -17,7 +16,7 @@ def main():
     lines = []
     mode = 'COMMAND'
     
-    print("--- Chill Editor v0.06 ---")
+    print("--- Chill Editor v0.08 ---")
     print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
 
     while True:
@@ -39,34 +38,28 @@ def main():
             elif cmd == 'i':
                 print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
                 mode = 'WRITE'
-                # Reset buffer baris aktif
                 current_line = []
                 print(">>> ", end="", flush=True)
                 
                 while mode == 'WRITE':
                     char = get_char()
                     
-                    # Cek tombol ESC (ASCII 27)
                     if ord(char) == 27:
                         print("\n--- [COMMAND MODE] ---")
-                        # Masukkan sisa teks yang belum dienter ke list lines (jika ada)
                         if current_line:
                             lines.append("".join(current_line))
                         mode = 'COMMAND'
                         break
                     
-                    # Cek tombol Enter (\n atau \r)
                     elif char == '\n' or char == '\r':
                         print()
                         lines.append("".join(current_line))
                         current_line = []
                         print(">>> ", end="", flush=True)
                     
-                    # Cek tombol Backspace (\x7f atau \b)
                     elif ord(char) == 127 or ord(char) == 8:
                         if current_line:
                             current_line.pop()
-                            # Hapus karakter di terminal
                             sys.stdout.write('\b \b')
                             sys.stdout.flush()
                     
@@ -75,7 +68,7 @@ def main():
                         sys.stdout.write(char)
                         sys.stdout.flush()
                 continue
-
+            
             elif cmd == 'a' or (cmd.startswith('a') and cmd[1:].isdigit()):
                 if cmd == 'a':
                     print("--- [APPEND MODE - Akhir Baris] Ketik ESC untuk kembali ---")
@@ -85,15 +78,15 @@ def main():
                     if target_idx < 0 or target_idx > len(lines):
                         print(f"Nomor baris tidak valid. Total baris saat ini: {len(lines)}")
                         continue
-                    print(f"--- [APPEND MODE - Baris {target_idx + 1}] Ketik ESC untuk kembali")
+                    print(f"--- [APPEND MODE - Baris {target_idx + 1}] Ketik ESC untuk kembali ---")
 
                 mode = 'WRITE'
                 current_line = []
                 print(">>> ", end="", flush=True)
-
+                
                 while mode == 'WRITE':
                     char = get_char()
-
+                    
                     if ord(char) == 27:
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
@@ -104,7 +97,7 @@ def main():
                                 lines.insert(target_idx, new_text)
                         mode = 'COMMAND'
                         break
-
+                    
                     elif char == '\n' or char == '\r':
                         print()
                         new_text = "".join(current_line)
@@ -112,23 +105,34 @@ def main():
                             lines.append(new_text)
                         else:
                             lines.insert(target_idx, new_text)
-
                         target_idx += 1
                         current_line = []
                         print(">>> ", end="", flush=True)
-
+                    
                     elif ord(char) == 127 or ord(char) == 8:
                         if current_line:
                             current_line.pop()
                             sys.stdout.write('\b \b')
                             sys.stdout.flush()
-
+                    
                     else:
                         current_line.append(char)
                         sys.stdout.write(char)
                         sys.stdout.flush()
                 continue
             
+            elif cmd.startswith('dl') and cmd[2:].isdigit():
+                target_idx = int(cmd[2:]) - 1
+                if 0 <= target_idx < len(lines):
+                    deleted_line = lines.pop(target_idx)
+                    print(f"Berhasil menghapus baris {target_idx + 1}: '{deleted_line}'")
+                else:
+                    print(f"Baris {target_idx + 1} tidak ditemukan.")
+            
+            elif cmd == 'da':
+                lines.clear()
+                print("Semua baris berhasil dihapus.")
+
             elif cmd.startswith('w '):
                 parts = cmd.split(maxsplit=1)
                 if len(parts) > 1:
@@ -170,28 +174,31 @@ def main():
                         else:
                             print(f"Baris {target_idx + 1} tidak ditemukan.")
 
+            elif cmd == 'c':
+                print("Format salah. Gunakan: c<nomor_baris> (contoh: c1)")
+
             elif cmd.startswith('c') and cmd[1:].isdigit():
                 target_idx = int(cmd[1:]) - 1
-
+                
                 if 0 <= target_idx < len(lines):
                     print(f"--- [CHANGE BARIS {target_idx + 1}] Teks saat ini: {lines[target_idx]} ---")
                     print("Ketik tambahan teksnya, lalu tekan ESC:")
-
+                    
                     mode = 'WRITE'
                     current_line = []
                     print(f">>> {lines[target_idx]}", end="", flush=True)
-
+                    
                     while mode == 'WRITE':
                         char = get_char()
-
-                        if ord(char) == 27:  # Tombol ESC
+                        
+                        if ord(char) == 27:
                             print("\n--- [COMMAND MODE] ---")
                             if current_line:
                                 tambahan = "".join(current_line)
                                 lines[target_idx] += tambahan
                             mode = 'COMMAND'
                             break
-
+                        
                         elif char == '\n' or char == '\r':
                             print()
                             if current_line:
@@ -199,13 +206,13 @@ def main():
                                 lines[target_idx] += tambahan
                             mode = 'COMMAND'
                             break
-
-                        elif ord(char) == 127 or ord(char) == 8:  # Backspace
+                        
+                        elif ord(char) == 127 or ord(char) == 8:
                             if current_line:
                                 current_line.pop()
                                 sys.stdout.write('\b \b')
                                 sys.stdout.flush()
-
+                        
                         else:
                             current_line.append(char)
                             sys.stdout.write(char)
@@ -217,6 +224,6 @@ def main():
             else:
                 if cmd:
                     print(f"Perintah tidak dikenal: '{cmd}'")
-            
+
 if __name__ == "__main__":
     main()
