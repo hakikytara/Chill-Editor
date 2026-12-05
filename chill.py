@@ -1,0 +1,222 @@
+import sys
+import termios
+import tty
+
+def get_char():
+    """Membaca satu karakter dari terminal secara langsung tanpa perlu tekan Enter (untuk deteksi ESC)."""
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+    try:
+        tty.setraw(fd)
+        ch = sys.stdin.read(1)
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+    return ch
+
+def main():
+    lines = []
+    mode = 'COMMAND'
+    
+    print("--- Chill Editor v0.06 ---")
+    print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
+
+    while True:
+        if mode == 'COMMAND':
+            try:
+                cmd = input("chill> ").strip()
+            except (KeyboardInterrupt, EOFError):
+                print("\nGunakan perintah 'q' atau 'qw' untuk keluar.")
+                continue
+
+            if cmd == 'q':
+                print("Keluar dari Chill...")
+                break
+            
+            elif cmd == 'qq':
+                print("Keluar paksa tanpa menyimpan.")
+                break
+            
+            elif cmd == 'i':
+                print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
+                mode = 'WRITE'
+                # Reset buffer baris aktif
+                current_line = []
+                print(">>> ", end="", flush=True)
+                
+                while mode == 'WRITE':
+                    char = get_char()
+                    
+                    # Cek tombol ESC (ASCII 27)
+                    if ord(char) == 27:
+                        print("\n--- [COMMAND MODE] ---")
+                        # Masukkan sisa teks yang belum dienter ke list lines (jika ada)
+                        if current_line:
+                            lines.append("".join(current_line))
+                        mode = 'COMMAND'
+                        break
+                    
+                    # Cek tombol Enter (\n atau \r)
+                    elif char == '\n' or char == '\r':
+                        print()
+                        lines.append("".join(current_line))
+                        current_line = []
+                        print(">>> ", end="", flush=True)
+                    
+                    # Cek tombol Backspace (\x7f atau \b)
+                    elif ord(char) == 127 or ord(char) == 8:
+                        if current_line:
+                            current_line.pop()
+                            # Hapus karakter di terminal
+                            sys.stdout.write('\b \b')
+                            sys.stdout.flush()
+                    
+                    else:
+                        current_line.append(char)
+                        sys.stdout.write(char)
+                        sys.stdout.flush()
+                continue
+
+            elif cmd == 'a' or (cmd.startswith('a') and cmd[1:].isdigit()):
+                if cmd == 'a':
+                    print("--- [APPEND MODE - Akhir Baris] Ketik ESC untuk kembali ---")
+                    target_idx = len(lines)
+                else:
+                    target_idx = int(cmd[1:]) - 1
+                    if target_idx < 0 or target_idx > len(lines):
+                        print(f"Nomor baris tidak valid. Total baris saat ini: {len(lines)}")
+                        continue
+                    print(f"--- [APPEND MODE - Baris {target_idx + 1}] Ketik ESC untuk kembali")
+
+                mode = 'WRITE'
+                current_line = []
+                print(">>> ", end="", flush=True)
+
+                while mode == 'WRITE':
+                    char = get_char()
+
+                    if ord(char) == 27:
+                        print("\n--- [COMMAND MODE] ---")
+                        if current_line:
+                            new_text = "".join(current_line)
+                            if target_idx >= len(lines):
+                                lines.append(new_text)
+                            else:
+                                lines.insert(target_idx, new_text)
+                        mode = 'COMMAND'
+                        break
+
+                    elif char == '\n' or char == '\r':
+                        print()
+                        new_text = "".join(current_line)
+                        if target_idx >= len(lines):
+                            lines.append(new_text)
+                        else:
+                            lines.insert(target_idx, new_text)
+
+                        target_idx += 1
+                        current_line = []
+                        print(">>> ", end="", flush=True)
+
+                    elif ord(char) == 127 or ord(char) == 8:
+                        if current_line:
+                            current_line.pop()
+                            sys.stdout.write('\b \b')
+                            sys.stdout.flush()
+
+                    else:
+                        current_line.append(char)
+                        sys.stdout.write(char)
+                        sys.stdout.flush()
+                continue
+            
+            elif cmd.startswith('w '):
+                parts = cmd.split(maxsplit=1)
+                if len(parts) > 1:
+                    filename = parts[1]
+                    try:
+                        with open(filename, 'w') as f:
+                            f.write("\n".join(lines) + "\n")
+                        print(f"Berhasil disimpan ke {filename}")
+                    except Exception as e:
+                        print(f"Gagal menyimpan: {e}")
+                else:
+                    print("Format salah. Gunakan: w <nama_file>")
+            
+            elif cmd.startswith('qw '):
+                parts = cmd.split(maxsplit=1)
+                if len(parts) > 1:
+                    filename = parts[1]
+                    try:
+                        with open(filename, 'w') as f:
+                            f.write("\n".join(lines) + "\n")
+                        print(f"Berhasil disimpan ke {filename}. Keluar...")
+                        break
+                    except Exception as e:
+                        print(f"Gagal menyimpan: {e}")
+                else:
+                    print("Format salah. Gunakan: qw <nama_file>")
+            
+            elif cmd == 'ls' or (cmd.startswith('ls') and cmd[2:].isdigit()):
+                if not lines:
+                    print("(Kosong)")
+                else:
+                    if cmd == 'ls':
+                        for idx, line in enumerate(lines, 1):
+                            print(f"{idx}: {line}")
+                    else:
+                        target_idx = int(cmd[2:]) - 1
+                        if 0 <= target_idx < len(lines):
+                            print(f"{target_idx + 1}: {lines[target_idx]}")
+                        else:
+                            print(f"Baris {target_idx + 1} tidak ditemukan.")
+
+            elif cmd.startswith('c') and cmd[1:].isdigit():
+                target_idx = int(cmd[1:]) - 1
+
+                if 0 <= target_idx < len(lines):
+                    print(f"--- [CHANGE BARIS {target_idx + 1}] Teks saat ini: {lines[target_idx]} ---")
+                    print("Ketik tambahan teksnya, lalu tekan ESC:")
+
+                    mode = 'WRITE'
+                    current_line = []
+                    print(f">>> {lines[target_idx]}", end="", flush=True)
+
+                    while mode == 'WRITE':
+                        char = get_char()
+
+                        if ord(char) == 27:  # Tombol ESC
+                            print("\n--- [COMMAND MODE] ---")
+                            if current_line:
+                                tambahan = "".join(current_line)
+                                lines[target_idx] += tambahan
+                            mode = 'COMMAND'
+                            break
+
+                        elif char == '\n' or char == '\r':
+                            print()
+                            if current_line:
+                                tambahan = "".join(current_line)
+                                lines[target_idx] += tambahan
+                            mode = 'COMMAND'
+                            break
+
+                        elif ord(char) == 127 or ord(char) == 8:  # Backspace
+                            if current_line:
+                                current_line.pop()
+                                sys.stdout.write('\b \b')
+                                sys.stdout.flush()
+
+                        else:
+                            current_line.append(char)
+                            sys.stdout.write(char)
+                            sys.stdout.flush()
+                else:
+                    print(f"Baris {target_idx + 1} tidak ditemukan.")
+                continue
+
+            else:
+                if cmd:
+                    print(f"Perintah tidak dikenal: '{cmd}'")
+            
+if __name__ == "__main__":
+    main()
