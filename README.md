@@ -17,7 +17,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `qq` Force quit without saving anything.
 
 ## How to Run
-Make sure you have at least Python 3 installed on your Linux / WSL Environment, follow these simple steps:
+Make sure you have at least Python 3 and Git installed on your Linux / WSL Environment, follow these simple steps:
 
 1. **Clone the repository:**
    ```bash
