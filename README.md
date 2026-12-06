@@ -34,12 +34,14 @@ Make sure you have at least Python 3 and Git installed on your Linux / WSL Envir
 
 3. Then Run the editor using Python 3:
    **For Linux / WSL:**
+
    ```bash
    python3 chill.py
 
 
    **For Windows / CMD:**
-   ```cmd
+
+   ```cmd 
    python chill.py
 
 And voila, you can use Chill Editor whenever you want.
