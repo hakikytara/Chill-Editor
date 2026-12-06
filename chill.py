@@ -16,7 +16,7 @@ def main():
     lines = []
     mode = 'COMMAND'
     
-    print("--- Chill Editor v0.09 ---")
+    print("--- Chill Editor v0.10 ---")
     print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
 
     while True:
@@ -233,7 +233,18 @@ def main():
                 print("  qw <file>     - Save and exit")
                 print("  q             - Quit Chill")
                 print("  qq            - Force quit without saving")
+                print("  f             - Search the word that you write")
                 print("  ? or help     - Show this help menu")
+            
+            elif cmd.startswith("f "):
+                keyword = cmd[2:].strip()
+                found = False
+                for idx, line in enumerate(lines):
+                    if keyword in line:
+                        print(f"[{idx + 1}] {line}")
+                        found = True
+                if not found:
+                    print(f"Kata '{keyword}' tidak ditemukan.")
 
             else:
                 if cmd:
