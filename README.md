@@ -15,6 +15,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `qw <filename>` for Save and Exit.
   - `q` for Quitting from Chill.
   - `qq` Force quit without saving anything.
+  - `f <word>` Search the word that you write (e.g, `f world`)
 
 ## How to Run
 Make sure you have at least Python 3 and Git installed on your Linux / WSL Environment, follow these simple steps:
