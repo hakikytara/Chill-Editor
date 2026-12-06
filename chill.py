@@ -1,3 +1,4 @@
+import os
 import sys
 import termios
 import tty
@@ -13,10 +14,11 @@ def get_char():
     return ch
 
 def main():
+    os.system('clear')
     lines = []
     mode = 'COMMAND'
     
-    print("--- Chill Editor v0.10 ---")
+    print("--- Chill Editor v0.11 ---")
     print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
 
     while True:
