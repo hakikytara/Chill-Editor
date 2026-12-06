@@ -18,7 +18,7 @@ def main():
     lines = []
     mode = 'COMMAND'
     
-    print("--- Chill Editor v0.11 ---")
+    print("--- Chill Editor v0.12 ---")
     print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
 
     while True:
@@ -41,7 +41,9 @@ def main():
                 print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
                 mode = 'WRITE'
                 current_line = []
-                print(">>> ", end="", flush=True)
+
+                line_num = len(lines) + 1
+                print(f"{line_num} | ", end="", flush=True)
                 
                 while mode == 'WRITE':
                     char = get_char()
@@ -57,7 +59,9 @@ def main():
                         print()
                         lines.append("".join(current_line))
                         current_line = []
-                        print(">>> ", end="", flush=True)
+
+                        line_num = len(lines) + 1
+                        print(f"{line_num} | ", end="", flush=True)
                     
                     elif ord(char) == 127 or ord(char) == 8:
                         if current_line:
@@ -84,7 +88,9 @@ def main():
 
                 mode = 'WRITE'
                 current_line = []
-                print(">>> ", end="", flush=True)
+
+                line_num = target_idx + 1 if target_idx < len(lines) else len(lines) + 1
+                print(f"{line_num} | ", end="", flush=True)
                 
                 while mode == 'WRITE':
                     char = get_char()
@@ -109,7 +115,9 @@ def main():
                             lines.insert(target_idx, new_text)
                         target_idx += 1
                         current_line = []
-                        print(">>> ", end="", flush=True)
+
+                        line_num = target_idx + 1 if target_idx < len(lines) else len(lines) + 1
+                        print(f"{line_num} | ", end="", flush=True)
                     
                     elif ord(char) == 127 or ord(char) == 8:
                         if current_line:
