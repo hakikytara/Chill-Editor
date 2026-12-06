@@ -52,5 +52,3 @@ Make sure in you PowerShell or CMD has Python installed (or your windows has Pyt
    python chill.py
    
 And voila, you can use Chill Editor whenever you want.
-
-
