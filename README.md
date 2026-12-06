@@ -36,6 +36,6 @@ Make sure you have at least Python 3 and Git installed on your Linux / WSL Envir
    ```bash
    python3 chill.py
 
-And voila, you've been use Chill Editor.
+And voila, you can use Chill Editor whenever you want.
 
 
