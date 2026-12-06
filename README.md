@@ -6,7 +6,7 @@
 **Chill Editor** or basically **Chill**, is a minimalist line-based editor built in Python. Inspired from old unix/linux editor called *ed*. Chill Editor designated as a "modernized" version of *ed* and has more intuitive editing experience for Linux users and WSLs.
 
 ## Features
-**Chill Editor** used modes, like usual text editor in unix or linux like *vim* or *ex*. In Chill Editor has two modes, which is **COMMAND MODE** and **WRITE MODE**.
+**Chill Editor** used modes, like usual text editor in unix or linux like *vim* or *ex*. In Chill Editor, it has two modes, which is **COMMAND MODE** and **WRITE MODE**.
 If you want to use Chill Editor, you must knowing commands of Chill. The Commands was:
   - `i` for Inserting Text (turns you into WRITE MODE).
   - `a` for Appending Text (adds or insert lines at specific line number, e.g. `a1`).
