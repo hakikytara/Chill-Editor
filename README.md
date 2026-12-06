@@ -21,29 +21,36 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `qq` Force quit without saving anything.
   - `f <word>` Search the word that you write (e.g, `f world`)
 
-## How to Run
-Make sure you have at least Python 3 and Git installed on your Linux / WSL Environment, follow these simple steps:
+## How to Run (Linux)
+Make sure you have at least Python 3 and Git installed, follow these simple steps:
 
 1. **Clone the repository:**
    ```bash
    git clone https://github.com/hakikytara/Chill-Editor.git
 
-2. Navigate into the project directory:
+2. **Navigate into the project directory:**
    ```bash
    cd Chill-Editor
 
-3. Then Run the editor using Python 3:
-   **For Linux / WSL:**
-
+3. **Then Run the editor using Python 3**
    ```bash
    python3 chill.py
 
+## How to Run (Windows)
+Make sure in you PowerShell or CMD has Python installed (or your windows has Python) and Git, follow these simple steps:
 
-   **For Windows / CMD:**
+1. **Clone the repository:**
+   ```cmd
+   git clone https://github.com/hakikytara/Chill-Editor.git
 
-   ```cmd 
+2. **Navigate into the project directory:**
+   ```cmd
+   cd Chill-Editor
+
+3. **Then Run the editor using Python 3:**
+   ```cmd
    python chill.py
-
+   
 And voila, you can use Chill Editor whenever you want.
 
 
