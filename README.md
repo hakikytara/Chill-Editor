@@ -3,7 +3,7 @@
 ![Linux](https://img.shields.io/badge/Linux-FCC624?style=for-the-badge&logo=linux&logoColor=black)
 ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
 
-**Chill Editor** or basically **Chill**, is a minimalist line-based editor built in Python. Inspired from old unix/linux editor called *ed*. Chill Editor designated as a "modernized" version of *ed* and has more intuitive editing experience for Linux users and WSLs.
+**Chill Editor** or basically **Chill**, is a minimalist line-based editor built in Python. Inspired from old unix/linux editor called *ed*. Chill Editor designated as a "modernized" version of *ed* and has more intuitive editing experience for Linux, WSL, and Windows users.
 
 ## Features
 **Chill Editor** used modes, like usual text editor in unix or linux like *vim* or *ex*. In Chill Editor, it has two modes, which is **COMMAND MODE** and **WRITE MODE**.
@@ -33,8 +33,14 @@ Make sure you have at least Python 3 and Git installed on your Linux / WSL Envir
    cd Chill-Editor
 
 3. Then Run the editor using Python 3:
+   **For Linux / WSL:**
    ```bash
    python3 chill.py
+
+
+   **For Windows / CMD:**
+   ```cmd
+   python chill.py
 
 And voila, you can use Chill Editor whenever you want.
 
