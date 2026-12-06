@@ -1,24 +1,41 @@
 import os
 import sys
-import termios
-import tty
+import platform
+
+# Deteksi sistem operasi
+IS_WINDOWS = platform.system() == "Windows"
+
+if IS_WINDOWS:
+    import msvcrt
+else:
+    import termios
+    import tty
 
 def get_char():
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
-    try:
-        tty.setraw(fd)
-        ch = sys.stdin.read(1)
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
-    return ch
+    if IS_WINDOWS:
+        if msvcrt.kbhit():
+            ch = msvcrt.getch()
+            try:
+                return ch.decode('utf-8')
+            except UnicodeDecodeError:
+                return ''
+        return ''
+    else:
+        fd = sys.stdin.fileno()
+        old_settings = termios.tcgetattr(fd)
+        try:
+            tty.setraw(fd)
+            ch = sys.stdin.read(1)
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        return ch
 
 def main():
-    os.system('clear')
+    os.system('clear' if not IS_WINDOWS else 'cls')
     lines = []
     mode = 'COMMAND'
-    
-    print("--- Chill Editor v0.12 ---")
+
+    print("--- Chill Editor v0.13 ---")
     print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
 
     while True:
@@ -32,11 +49,11 @@ def main():
             if cmd == 'q':
                 print("Keluar dari Chill...")
                 break
-            
+
             elif cmd == 'qq':
                 print("Keluar paksa tanpa menyimpan.")
                 break
-            
+
             elif cmd == 'i':
                 print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
                 mode = 'WRITE'
@@ -44,17 +61,19 @@ def main():
 
                 line_num = len(lines) + 1
                 print(f"{line_num} | ", end="", flush=True)
-                
+
                 while mode == 'WRITE':
                     char = get_char()
-                    
+                    if not char:
+                        continue
+
                     if ord(char) == 27:
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
                             lines.append("".join(current_line))
                         mode = 'COMMAND'
                         break
-                    
+
                     elif char == '\n' or char == '\r':
                         print()
                         lines.append("".join(current_line))
@@ -62,19 +81,19 @@ def main():
 
                         line_num = len(lines) + 1
                         print(f"{line_num} | ", end="", flush=True)
-                    
+
                     elif ord(char) == 127 or ord(char) == 8:
                         if current_line:
                             current_line.pop()
                             sys.stdout.write('\b \b')
                             sys.stdout.flush()
-                    
+
                     else:
                         current_line.append(char)
                         sys.stdout.write(char)
                         sys.stdout.flush()
                 continue
-            
+
             elif cmd == 'a' or (cmd.startswith('a') and cmd[1:].isdigit()):
                 if cmd == 'a':
                     print("--- [APPEND MODE - Akhir Baris] Ketik ESC untuk kembali ---")
@@ -91,10 +110,12 @@ def main():
 
                 line_num = target_idx + 1 if target_idx < len(lines) else len(lines) + 1
                 print(f"{line_num} | ", end="", flush=True)
-                
+
                 while mode == 'WRITE':
                     char = get_char()
-                    
+                    if not char:
+                        continue
+
                     if ord(char) == 27:
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
@@ -105,7 +126,7 @@ def main():
                                 lines.insert(target_idx, new_text)
                         mode = 'COMMAND'
                         break
-                    
+
                     elif char == '\n' or char == '\r':
                         print()
                         new_text = "".join(current_line)
@@ -118,19 +139,19 @@ def main():
 
                         line_num = target_idx + 1 if target_idx < len(lines) else len(lines) + 1
                         print(f"{line_num} | ", end="", flush=True)
-                    
+
                     elif ord(char) == 127 or ord(char) == 8:
                         if current_line:
                             current_line.pop()
                             sys.stdout.write('\b \b')
                             sys.stdout.flush()
-                    
+
                     else:
                         current_line.append(char)
                         sys.stdout.write(char)
                         sys.stdout.flush()
                 continue
-            
+
             elif cmd.startswith('dl') and cmd[2:].isdigit():
                 target_idx = int(cmd[2:]) - 1
                 if 0 <= target_idx < len(lines):
@@ -138,7 +159,7 @@ def main():
                     print(f"Berhasil menghapus baris {target_idx + 1}: '{deleted_line}'")
                 else:
                     print(f"Baris {target_idx + 1} tidak ditemukan.")
-            
+
             elif cmd == 'da':
                 lines.clear()
                 print("Semua baris berhasil dihapus.")
@@ -155,7 +176,7 @@ def main():
                         print(f"Gagal menyimpan: {e}")
                 else:
                     print("Format salah. Gunakan: w <nama_file>")
-            
+
             elif cmd.startswith('qw '):
                 parts = cmd.split(maxsplit=1)
                 if len(parts) > 1:
@@ -169,7 +190,7 @@ def main():
                         print(f"Gagal menyimpan: {e}")
                 else:
                     print("Format salah. Gunakan: qw <nama_file>")
-            
+
             elif cmd == 'ls' or (cmd.startswith('ls') and cmd[2:].isdigit()):
                 if not lines:
                     print("(Kosong)")
@@ -189,18 +210,20 @@ def main():
 
             elif cmd.startswith('c') and cmd[1:].isdigit():
                 target_idx = int(cmd[1:]) - 1
-                
+
                 if 0 <= target_idx < len(lines):
                     print(f"--- [CHANGE BARIS {target_idx + 1}] Teks saat ini: {lines[target_idx]} ---")
                     print("Ketik tambahan teksnya, lalu tekan ESC:")
-                    
+
                     mode = 'WRITE'
                     current_line = []
                     print(f">>> {lines[target_idx]}", end="", flush=True)
-                    
+
                     while mode == 'WRITE':
                         char = get_char()
-                        
+                        if not char:
+                            continue
+
                         if ord(char) == 27:
                             print("\n--- [COMMAND MODE] ---")
                             if current_line:
@@ -208,7 +231,7 @@ def main():
                                 lines[target_idx] += tambahan
                             mode = 'COMMAND'
                             break
-                        
+
                         elif char == '\n' or char == '\r':
                             print()
                             if current_line:
@@ -216,13 +239,13 @@ def main():
                                 lines[target_idx] += tambahan
                             mode = 'COMMAND'
                             break
-                        
+
                         elif ord(char) == 127 or ord(char) == 8:
                             if current_line:
                                 current_line.pop()
                                 sys.stdout.write('\b \b')
                                 sys.stdout.flush()
-                        
+
                         else:
                             current_line.append(char)
                             sys.stdout.write(char)
@@ -245,7 +268,7 @@ def main():
                 print("  qq            - Force quit without saving")
                 print("  f             - Search the word that you write")
                 print("  ? or help     - Show this help menu")
-            
+
             elif cmd.startswith("f "):
                 keyword = cmd[2:].strip()
                 found = False
