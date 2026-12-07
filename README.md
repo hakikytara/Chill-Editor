@@ -23,6 +23,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `f <word>` Search the word that you write (e.g, `f world`)
   - `u` for undo what you write.
   - `r` for redo what you write.
+  - `st/stl/stw/stc` show document statistics (all, lines, words, chars)
  
 ## How to Run (Linux)
 Make sure you have at least Python 3 and Git installed, follow these simple steps:
