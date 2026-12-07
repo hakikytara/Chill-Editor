@@ -41,7 +41,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.15 ---")
+    print("--- Chill Editor v0.16 ---")
     print("Ketik 'i' untuk menulis, 'st' untuk statistik, 'u' untuk undo, 'q' untuk keluar.")
 
     while True:
