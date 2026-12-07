@@ -21,7 +21,9 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `q` for Quitting from Chill.
   - `qq` Force quit without saving anything.
   - `f <word>` Search the word that you write (e.g, `f world`)
-
+  - `u` for undo what you write.
+  - `r` for redo what you write.
+ 
 ## How to Run (Linux)
 Make sure you have at least Python 3 and Git installed, follow these simple steps:
 
