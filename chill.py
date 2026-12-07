@@ -33,10 +33,16 @@ def get_char():
 def main():
     os.system('clear' if not IS_WINDOWS else 'cls')
     lines = []
+    undo_stack = []
+    redo_stack = []
     mode = 'COMMAND'
 
-    print("--- Chill Editor v0.13 ---")
-    print("Ketik 'i' untuk menulis, 'w <namafile>' untuk simpan, 'ls' untuk lihat teks, 'q' untuk keluar.")
+    def save_state():
+        undo_stack.append(list(lines))
+        redo_stack.clear()
+
+    print("--- Chill Editor v0.14 ---")
+    print("Ketik 'i' untuk menulis, 'u' untuk undo, 'r' untuk redo, 'q' untuk keluar.")
 
     while True:
         if mode == 'COMMAND':
@@ -54,6 +60,22 @@ def main():
                 print("Keluar paksa tanpa menyimpan.")
                 break
 
+            elif cmd == 'u':
+                if undo_stack:
+                    redo_stack.append(list(lines))
+                    lines = undo_stack.pop()
+                    print("Undo berhasil.")
+                else:
+                    print("Tidak ada riwayat untuk di-undo.")
+
+            elif cmd == 'r':
+                if redo_stack:
+                    undo_stack.append(list(lines))
+                    lines = redo_stack.pop()
+                    print("Redo berhasil.")
+                else:
+                    print("Tidak ada riwayat untuk di-redo.")
+
             elif cmd == 'i':
                 print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
                 mode = 'WRITE'
@@ -70,12 +92,14 @@ def main():
                     if ord(char) == 27:
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
+                            save_state()
                             lines.append("".join(current_line))
                         mode = 'COMMAND'
                         break
 
                     elif char == '\n' or char == '\r':
                         print()
+                        save_state()
                         lines.append("".join(current_line))
                         current_line = []
 
@@ -119,6 +143,7 @@ def main():
                     if ord(char) == 27:
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
+                            save_state()
                             new_text = "".join(current_line)
                             if target_idx >= len(lines):
                                 lines.append(new_text)
@@ -129,6 +154,7 @@ def main():
 
                     elif char == '\n' or char == '\r':
                         print()
+                        save_state()
                         new_text = "".join(current_line)
                         if target_idx >= len(lines):
                             lines.append(new_text)
@@ -155,14 +181,19 @@ def main():
             elif cmd.startswith('dl') and cmd[2:].isdigit():
                 target_idx = int(cmd[2:]) - 1
                 if 0 <= target_idx < len(lines):
+                    save_state()
                     deleted_line = lines.pop(target_idx)
                     print(f"Berhasil menghapus baris {target_idx + 1}: '{deleted_line}'")
                 else:
                     print(f"Baris {target_idx + 1} tidak ditemukan.")
 
             elif cmd == 'da':
-                lines.clear()
-                print("Semua baris berhasil dihapus.")
+                if lines:
+                    save_state()
+                    lines.clear()
+                    print("Semua baris berhasil dihapus.")
+                else:
+                    print("Dokumen sudah kosong.")
 
             elif cmd.startswith('w '):
                 parts = cmd.split(maxsplit=1)
@@ -227,6 +258,7 @@ def main():
                         if ord(char) == 27:
                             print("\n--- [COMMAND MODE] ---")
                             if current_line:
+                                save_state()
                                 tambahan = "".join(current_line)
                                 lines[target_idx] += tambahan
                             mode = 'COMMAND'
@@ -235,6 +267,7 @@ def main():
                         elif char == '\n' or char == '\r':
                             print()
                             if current_line:
+                                save_state()
                                 tambahan = "".join(current_line)
                                 lines[target_idx] += tambahan
                             mode = 'COMMAND'
@@ -262,6 +295,8 @@ def main():
                 print("  ls / ls<num>  - List all lines or a specific line")
                 print("  dl<num>       - Delete a specific line (e.g., dl1)")
                 print("  da            - Delete all lines")
+                print("  u             - Undo last change")
+                print("  r             - Redo last undone change")
                 print("  w <file>      - Save the file")
                 print("  qw <file>     - Save and exit")
                 print("  q             - Quit Chill")
