@@ -26,7 +26,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `st/stl/stw/stc` show document statistics (all, lines, words, chars)
  
 ## How to Run (Linux)
-Make sure you have at least Python 3 and Git installed, follow these simple steps:
+Now Linux is more easy, because it has binary file that added on Releases, you can install the binaries (the chill file that included in latest release). But if you want classic method, you need Python 3 and Git on your Linux or WSL:
 
 1. **Clone the repository:**
    ```bash
