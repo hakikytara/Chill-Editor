@@ -41,8 +41,8 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.14 ---")
-    print("Ketik 'i' untuk menulis, 'u' untuk undo, 'r' untuk redo, 'q' untuk keluar.")
+    print("--- Chill Editor v0.15 ---")
+    print("Ketik 'i' untuk menulis, 'st' untuk statistik, 'u' untuk undo, 'q' untuk keluar.")
 
     while True:
         if mode == 'COMMAND':
@@ -75,6 +75,27 @@ def main():
                     print("Redo berhasil.")
                 else:
                     print("Tidak ada riwayat untuk di-redo.")
+
+            elif cmd == 'st' or cmd == 'stl' or cmd == 'stw' or cmd == 'stc':
+                if not lines:
+                    print("Dokumen kosong (0 baris, 0 kata, 0 karakter).")
+                else:
+                    total_lines = len(lines)
+                    full_text = "\n".join(lines)
+                    total_words = len(full_text.split())
+                    total_chars = len(full_text)
+
+                    if cmd == 'st':
+                        print("--- Statistik Dokumen ---")
+                        print(f"  Baris     : {total_lines}")
+                        print(f"  Kata      : {total_words}")
+                        print(f"  Karakter  : {total_chars}")
+                    elif cmd == 'stl':
+                        print(f"Total Baris : {total_lines}")
+                    elif cmd == 'stw':
+                        print(f"Total Kata  : {total_words}")
+                    elif cmd == 'stc':
+                        print(f"Total Karakter : {total_chars}")
 
             elif cmd == 'i':
                 print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
@@ -297,6 +318,7 @@ def main():
                 print("  da            - Delete all lines")
                 print("  u             - Undo last change")
                 print("  r             - Redo last undone change")
+                print("  st/stl/stw/stc- Show document statistics (all, lines, words, chars)")
                 print("  w <file>      - Save the file")
                 print("  qw <file>     - Save and exit")
                 print("  q             - Quit Chill")
