@@ -41,7 +41,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.17-1 ---")
+    print("--- Chill Editor v0.17-2 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     while True:
@@ -282,46 +282,42 @@ def main():
                 target_idx = int(cmd[1:]) - 1
 
                 if 0 <= target_idx < len(lines):
-                    print(f"--- [CHANGE LINE {target_idx + 1}] Current text: {lines[target_idx]} ---")
-                    print("Type text to append, then press ESC:")
-
+                    print(f"--- [CHANGE LINE {target_idx + 1}] Original: {lines[target_idx]} ---")
+                    print("Type/Backspace to edit, press ENTER or ESC to finish:")
                     mode = 'WRITE'
-                    current_line = []
-                    print(f">>> {lines[target_idx]}", end="", flush=True)
+                    prefix = ">>> "
+                    current_line = list(lines[target_idx])
+                    sys.stdout.write(f"{prefix}{''.join(current_line)}")
+                    sys.stdout.flush()
 
                     while mode == 'WRITE':
                         char = get_char()
                         if not char:
                             continue
 
-                        if ord(char) == 27:
+                        if ord(char) == 27 or char in ('\n', '\r'):
                             print("\n--- [COMMAND MODE] ---")
-                            if current_line:
+                            new_text = "".join(current_line)
+                            if new_text != lines[target_idx]:
                                 save_state()
-                                tambahan = "".join(current_line)
-                                lines[target_idx] += tambahan
-                            mode = 'COMMAND'
-                            break
-
-                        elif char == '\n' or char == '\r':
-                            print()
-                            if current_line:
-                                save_state()
-                                tambahan = "".join(current_line)
-                                lines[target_idx] += tambahan
+                                lines[target_idx] = new_text
+                                print(f"Line {target_idx + 1} updated.")
+                            else:
+                                print("No changes made.")
                             mode = 'COMMAND'
                             break
 
                         elif ord(char) == 127 or ord(char) == 8:
                             if current_line:
                                 current_line.pop()
-                                sys.stdout.write('\b \b')
+                                sys.stdout.write(f"\r\033[K{prefix}{''.join(current_line)}")
                                 sys.stdout.flush()
-
+                        
                         else:
                             current_line.append(char)
-                            sys.stdout.write(char)
+                            sys.stdout.write(f"\r\033[K{prefix}{''.join(current_line)}")
                             sys.stdout.flush()
+
                 else:
                     print(f"Line {target_idx + 1} not found.")
                 continue
