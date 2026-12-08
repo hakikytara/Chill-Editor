@@ -2,7 +2,7 @@ import os
 import sys
 import platform
 
-# Deteksi sistem operasi
+# Operating system detection
 IS_WINDOWS = platform.system() == "Windows"
 
 if IS_WINDOWS:
@@ -41,44 +41,44 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.17 ---")
-    print("Ketik 'i' untuk menulis, 'st' untuk statistik, 'u' untuk undo, 'q' untuk keluar.")
+    print("--- Chill Editor v0.17-1 ---")
+    print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     while True:
         if mode == 'COMMAND':
             try:
                 cmd = input("chill> ").strip()
             except (KeyboardInterrupt, EOFError):
-                print("\nGunakan perintah 'q' atau 'qw' untuk keluar.")
+                print("\nUse 'q' or 'qw' to quit.")
                 continue
 
             if cmd == 'q':
-                print("Keluar dari Chill...")
+                print("Exiting Chill...")
                 break
 
             elif cmd == 'qq':
-                print("Keluar paksa tanpa menyimpan.")
+                print("Force quitting without saving.")
                 break
 
             elif cmd == 'u':
                 if undo_stack:
                     redo_stack.append(list(lines))
                     lines = undo_stack.pop()
-                    print("Undo berhasil.")
+                    print("Undo successful.")
                 else:
-                    print("Tidak ada riwayat untuk di-undo.")
+                    print("Nothing to undo.")
 
             elif cmd == 'r':
                 if redo_stack:
                     undo_stack.append(list(lines))
                     lines = redo_stack.pop()
-                    print("Redo berhasil.")
+                    print("Redo successful.")
                 else:
-                    print("Tidak ada riwayat untuk di-redo.")
+                    print("Nothing to redo.")
 
             elif cmd == 'st' or cmd == 'stl' or cmd == 'stw' or cmd == 'stc':
                 if not lines:
-                    print("Dokumen kosong (0 baris, 0 kata, 0 karakter).")
+                    print("Document is empty (0 lines, 0 words, 0 characters).")
                 else:
                     total_lines = len(lines)
                     full_text = "\n".join(lines)
@@ -86,19 +86,19 @@ def main():
                     total_chars = len(full_text)
 
                     if cmd == 'st':
-                        print("--- Statistik Dokumen ---")
-                        print(f"  Baris     : {total_lines}")
-                        print(f"  Kata      : {total_words}")
-                        print(f"  Karakter  : {total_chars}")
+                        print("--- Document Statistics ---")
+                        print(f"  Lines      : {total_lines}")
+                        print(f"  Words      : {total_words}")
+                        print(f"  Characters : {total_chars}")
                     elif cmd == 'stl':
-                        print(f"Total Baris : {total_lines}")
+                        print(f"Total Lines      : {total_lines}")
                     elif cmd == 'stw':
-                        print(f"Total Kata  : {total_words}")
+                        print(f"Total Words      : {total_words}")
                     elif cmd == 'stc':
-                        print(f"Total Karakter : {total_chars}")
+                        print(f"Total Characters : {total_chars}")
 
             elif cmd == 'i':
-                print("--- [WRITE MODE] Tekan ESC untuk kembali ke Command Mode ---")
+                print("--- [WRITE MODE] Press ESC to return to Command Mode ---")
                 mode = 'WRITE'
                 current_line = []
 
@@ -141,14 +141,14 @@ def main():
 
             elif cmd == 'a' or (cmd.startswith('a') and cmd[1:].isdigit()):
                 if cmd == 'a':
-                    print("--- [APPEND MODE - Akhir Baris] Ketik ESC untuk kembali ---")
+                    print("--- [APPEND MODE - End of File] Press ESC to return ---")
                     target_idx = len(lines)
                 else:
                     target_idx = int(cmd[1:]) - 1
                     if target_idx < 0 or target_idx > len(lines):
-                        print(f"Nomor baris tidak valid. Total baris saat ini: {len(lines)}")
+                        print(f"Invalid line number. Current total lines: {len(lines)}")
                         continue
-                    print(f"--- [APPEND MODE - Baris {target_idx + 1}] Ketik ESC untuk kembali ---")
+                    print(f"--- [APPEND MODE - Line {target_idx + 1}] Press ESC to return ---")
 
                 mode = 'WRITE'
                 current_line = []
@@ -204,17 +204,17 @@ def main():
                 if 0 <= target_idx < len(lines):
                     save_state()
                     deleted_line = lines.pop(target_idx)
-                    print(f"Berhasil menghapus baris {target_idx + 1}: '{deleted_line}'")
+                    print(f"Deleted line {target_idx + 1}: '{deleted_line}'")
                 else:
-                    print(f"Baris {target_idx + 1} tidak ditemukan.")
+                    print(f"Line {target_idx + 1} not found.")
 
             elif cmd == 'da':
                 if lines:
                     save_state()
                     lines.clear()
-                    print("Semua baris berhasil dihapus.")
+                    print("All lines deleted.")
                 else:
-                    print("Dokumen sudah kosong.")
+                    print("Document is already empty.")
 
             elif cmd.startswith('w '):
                 parts = cmd.split(maxsplit=1)
@@ -223,11 +223,11 @@ def main():
                     try:
                         with open(filename, 'w') as f:
                             f.write("\n".join(lines) + "\n")
-                        print(f"Berhasil disimpan ke {filename}")
+                        print(f"Saved to {filename}")
                     except Exception as e:
-                        print(f"Gagal menyimpan: {e}")
+                        print(f"Failed to save: {e}")
                 else:
-                    print("Format salah. Gunakan: w <nama_file>")
+                    print("Invalid format. Use: w <filename>")
 
             elif cmd.startswith('qw '):
                 parts = cmd.split(maxsplit=1)
@@ -236,12 +236,12 @@ def main():
                     try:
                         with open(filename, 'w') as f:
                             f.write("\n".join(lines) + "\n")
-                        print(f"Berhasil disimpan ke {filename}. Keluar...")
+                        print(f"Saved to {filename}. Exiting...")
                         break
                     except Exception as e:
-                        print(f"Gagal menyimpan: {e}")
+                        print(f"Failed to save: {e}")
                 else:
-                    print("Format salah. Gunakan: qw <nama_file>")
+                    print("Invalid format. Use: qw <filename>")
 
             elif cmd.startswith('ld '):
                 parts = cmd.split(maxsplit=1)
@@ -253,17 +253,17 @@ def main():
                             save_state()
                             lines.clear()
                             lines.extend(new_lines)
-                            print(f"Berhasil memuat {filename} ({len(lines)} baris).")
+                            print(f"Loaded {filename} ({len(lines)} lines).")
                     except FileNotFoundError:
-                        print(f"File '{filename}' tidak ditemukan.")
+                        print(f"File '{filename}' not found.")
                     except Exception as e:
-                        print(f"Gagal memuat file: {e}")
+                        print(f"Failed to load file: {e}")
                 else:
-                    print("Format salah. Gunakan ld <nama_file>")
+                    print("Invalid format. Use: ld <filename>")
 
             elif cmd == 'ls' or (cmd.startswith('ls') and cmd[2:].isdigit()):
                 if not lines:
-                    print("(Kosong)")
+                    print("(Empty)")
                 else:
                     if cmd == 'ls':
                         for idx, line in enumerate(lines, 1):
@@ -273,17 +273,17 @@ def main():
                         if 0 <= target_idx < len(lines):
                             print(f"{target_idx + 1}: {lines[target_idx]}")
                         else:
-                            print(f"Baris {target_idx + 1} tidak ditemukan.")
+                            print(f"Line {target_idx + 1} not found.")
 
             elif cmd == 'c':
-                print("Format salah. Gunakan: c<nomor_baris> (contoh: c1)")
+                print("Invalid format. Use: c<line_number> (e.g., c1)")
 
             elif cmd.startswith('c') and cmd[1:].isdigit():
                 target_idx = int(cmd[1:]) - 1
 
                 if 0 <= target_idx < len(lines):
-                    print(f"--- [CHANGE BARIS {target_idx + 1}] Teks saat ini: {lines[target_idx]} ---")
-                    print("Ketik tambahan teksnya, lalu tekan ESC:")
+                    print(f"--- [CHANGE LINE {target_idx + 1}] Current text: {lines[target_idx]} ---")
+                    print("Type text to append, then press ESC:")
 
                     mode = 'WRITE'
                     current_line = []
@@ -323,7 +323,7 @@ def main():
                             sys.stdout.write(char)
                             sys.stdout.flush()
                 else:
-                    print(f"Baris {target_idx + 1} tidak ditemukan.")
+                    print(f"Line {target_idx + 1} not found.")
                 continue
 
             elif cmd == "?" or cmd == "help":
@@ -339,10 +339,10 @@ def main():
                 print("  st/stl/stw/stc- Show document statistics (all, lines, words, chars)")
                 print("  w <file>      - Save the file")
                 print("  qw <file>     - Save and exit")
+                print("  ld <file>     - Load the file")
                 print("  q             - Quit Chill")
                 print("  qq            - Force quit without saving")
                 print("  f             - Search the word that you write")
-                print("  ld <file>     - Load the file")
                 print("  ? or help     - Show this help menu")
 
             elif cmd.startswith("f "):
@@ -353,11 +353,11 @@ def main():
                         print(f"[{idx + 1}] {line}")
                         found = True
                 if not found:
-                    print(f"Kata '{keyword}' tidak ditemukan.")
+                    print(f"Word '{keyword}' not found.")
 
             else:
                 if cmd:
-                    print(f"Perintah tidak dikenal: '{cmd}'")
+                    print(f"Unknown command: '{cmd}'")
 
 if __name__ == "__main__":
     main()
