@@ -41,7 +41,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.16 ---")
+    print("--- Chill Editor v0.17 ---")
     print("Ketik 'i' untuk menulis, 'st' untuk statistik, 'u' untuk undo, 'q' untuk keluar.")
 
     while True:
@@ -243,6 +243,24 @@ def main():
                 else:
                     print("Format salah. Gunakan: qw <nama_file>")
 
+            elif cmd.startswith('ld '):
+                parts = cmd.split(maxsplit=1)
+                if len(parts) > 1:
+                    filename = parts[1].strip()
+                    try:
+                        with open(filename, 'r', encoding='utf-8') as f:
+                            new_lines = [line.rstrip('\r\n') for line in f.readlines()]
+                            save_state()
+                            lines.clear()
+                            lines.extend(new_lines)
+                            print(f"Berhasil memuat {filename} ({len(lines)} baris).")
+                    except FileNotFoundError:
+                        print(f"File '{filename}' tidak ditemukan.")
+                    except Exception as e:
+                        print(f"Gagal memuat file: {e}")
+                else:
+                    print("Format salah. Gunakan ld <nama_file>")
+
             elif cmd == 'ls' or (cmd.startswith('ls') and cmd[2:].isdigit()):
                 if not lines:
                     print("(Kosong)")
@@ -324,6 +342,7 @@ def main():
                 print("  q             - Quit Chill")
                 print("  qq            - Force quit without saving")
                 print("  f             - Search the word that you write")
+                print("  ld <file>     - Load the file")
                 print("  ? or help     - Show this help menu")
 
             elif cmd.startswith("f "):
