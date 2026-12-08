@@ -24,6 +24,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `u` for undo what you write.
   - `r` for redo what you write.
   - `st/stl/stw/stc` show document statistics (all, lines, words, chars)
+  - `ld` for load the file.
  
 ## How to Run (Linux)
 Now Linux is more easy, because it has binary file that added on Releases, you can install the binaries (the chill file that included in latest release). But if you want classic method, you need Python 3 and Git on your Linux or WSL:
