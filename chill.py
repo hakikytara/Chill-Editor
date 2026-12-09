@@ -8,6 +8,7 @@ IS_WINDOWS = platform.system() == "Windows"
 if IS_WINDOWS:
     import msvcrt
 else:
+    import select
     import termios
     import tty
 
@@ -30,6 +31,25 @@ def get_char():
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
         return ch
 
+def consume_if_arrow_sequence():
+    if IS_WINDOWS:
+        return False
+    fd = sys.stdin.fileno()
+    old_settings = termios.tcgetattr(fd)
+    try:
+        tty.setraw(fd)
+        rlist, _, _ = select.select([fd], [], [], 0.02)
+        if not rlist:
+            return False
+        seq = sys.stdin.read(1)
+        if seq == '[':
+            rlist2, _, _ = select.select([fd], [], [], 0.02)
+            if rlist2:
+                sys.stdin.read(1)
+        return True
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
 def main():
     os.system('clear' if not IS_WINDOWS else 'cls')
     lines = []
@@ -41,7 +61,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.18 ---")
+    print("--- Chill Editor v0.18-1 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     def parse_range(range_str, total_lines):
@@ -131,6 +151,8 @@ def main():
                         continue
 
                     if ord(char) == 27:
+                        if consume_if_arrow_sequence():
+                            continue
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
                             save_state()
@@ -381,6 +403,7 @@ def main():
                 print("  q               - Quit Chill")
                 print("  qq              - Force quit without saving")
                 print("  f               - Search the word that you write")
+                print("  rep <old>/<new> - Replace old word with new word")
                 print("  ? or help       - Show this help menu")
 
             elif cmd.startswith("f "):
@@ -392,6 +415,32 @@ def main():
                         found = True
                 if not found:
                     print(f"Word '{keyword}' not found.")
+
+            elif cmd.startswith("rep "):
+                payload = cmd[4:]
+                if "/" not in payload:
+                    print("Invalid format. Use: rep <old>/<new>")
+                else:
+                    old_text, new_text = payload.split("/", 1)
+                    if not old_text:
+                        print("Old text cnnot be empty.")
+                    else:
+                        replace_count = 0
+                        updated_lines = []
+                        for line in lines:
+                            count = line.count(old_text)
+                            if count > 0:
+                                replace_count += count
+                                updated_lines.append(line.replace(old_text, new_text))
+                            else:
+                                updated_lines.append()
+
+                        if replaced_count > 0:
+                            save_state()
+                            lines = updated_lines
+                            print(f"Replaced {replaced_count occurrence(s) of '{old_text}' with '{new_text}'.")
+                        else:
+                            print(f"'{old_text}' not found.")
 
             else:
                 if cmd:
