@@ -13,8 +13,8 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `a` for Appending Text (adds or insert lines at specific line number, e.g. `a1`).
   - `c` for Changing Text for change/edit an existing line (e.g., `c1`)
   - `w` for Write (or save the file that you write in WRITE MODE)
-  - `ls` for Listing all lines, or view specific line (e.g., `ls2`)
-  - `dl` for Delete a specific line (e.g., `dl1`)
+  - `ls` for Listing all lines, or view specific line or view a wide-range number (e.g., `ls2`, `ls 2-5`)
+  - `dl` for Delete a specific line or wide-range number (e.g., `dl1`, `dl 1-3`)
   - `da` for Delete lines (clear document)
   - `w <filename>` for Save the File.
   - `qw <filename>` for Save and Exit.
