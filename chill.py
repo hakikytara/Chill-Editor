@@ -41,8 +41,28 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.17-2 ---")
+    print("--- Chill Editor v0.18 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
+
+    def parse_range(range_str, total_lines):
+        if "-" not in range_str:
+            return None, "Invalid range format. Use start-end (e.g., 2-5)."
+
+        parts = range_str.split("-", 1)
+        left, right = parts[0].strip(), parts[1].strip()
+
+        if not (left.isdigit() and right.isdigit()):
+            return None, "Invalid range format. Use numbers like 2-5."
+
+        start = int(left)
+        end = int(right)
+
+        if start < 1 or end > total_lines:
+            return None, f"Range out of bounds. Current total lines: {total_lines}."
+        if start > end:
+            return None, f"Invalid range: start line cannot be greater than end line."
+
+        return (start, end), None
 
     while True:
         if mode == 'COMMAND':
@@ -199,14 +219,28 @@ def main():
                         sys.stdout.flush()
                 continue
 
-            elif cmd.startswith('dl') and cmd[2:].isdigit():
-                target_idx = int(cmd[2:]) - 1
-                if 0 <= target_idx < len(lines):
-                    save_state()
-                    deleted_line = lines.pop(target_idx)
-                    print(f"Deleted line {target_idx + 1}: '{deleted_line}'")
+            elif cmd.startswith('dl'):
+                arg = cmd[2:].strip()
+                if not arg:
+                    print("Invalid format. Use: dl<num> or dl <start>-<end> (e.g., dl1 or dl 2-5")
+                elif arg.isdigit():
+                    target_idx = int(arg) - 1
+                    if 0 <= target_idx < len(lines):
+                        save_state()
+                        deleted_line = lines.pop(target_idx)
+                        print(f"Deleted line {target_idx + 1}: '{deleted_line}'")
+                    else:
+                        print(f"Line {target_idx + 1} not found")
                 else:
-                    print(f"Line {target_idx + 1} not found.")
+                    parsed, err = parse_range(arg, len(lines))
+                    if err:
+                        print(err)
+                    else:
+                        start, end = parsed
+                        save_state()
+                        for idx in range(end - 1, start -2, -1):
+                            lines.pop(idx)
+                        print(f"Deleted lines {start}-{end}.")
 
             elif cmd == 'da':
                 if lines:
@@ -261,19 +295,27 @@ def main():
                 else:
                     print("Invalid format. Use: ld <filename>")
 
-            elif cmd == 'ls' or (cmd.startswith('ls') and cmd[2:].isdigit()):
+            elif cmd.startswith('ls'):
+                arg = cmd[2:].strip()
                 if not lines:
                     print("(Empty)")
-                else:
-                    if cmd == 'ls':
-                        for idx, line in enumerate(lines, 1):
-                            print(f"{idx}: {line}")
+                elif not arg:
+                    for idx, line in enumerate(lines, 1):
+                        print(f"{idx}: {line}")
+                elif arg.isdigit():
+                    target_idx = int(arg) - 1
+                    if 0 <= target_idx < len(lines):
+                        print(f"{target_idx + 1}: {lines[target_idx]}")
                     else:
-                        target_idx = int(cmd[2:]) - 1
-                        if 0 <= target_idx < len(lines):
-                            print(f"{target_idx + 1}: {lines[target_idx]}")
-                        else:
-                            print(f"Line {target_idx + 1} not found.")
+                        print(f"Line {target_idx + 1} not found.")
+                else:
+                    parsed, err = parse_range(arg, len(lines))
+                    if err:
+                        print(err)
+                    else:
+                        start, end = parsed
+                        for idx in range(start, end + 1):
+                            print(f"{idx}: {lines[idx - 1]}")
 
             elif cmd == 'c':
                 print("Invalid format. Use: c<line_number> (e.g., c1)")
@@ -324,22 +366,22 @@ def main():
 
             elif cmd == "?" or cmd == "help":
                 print("--- Chill Editor Help ---")
-                print("  i             - Enter Write Mode to insert text at the end")
-                print("  a / a<num>    - Append text flexibly (e.g., a1)")
-                print("  c<num>        - Change/edit an existing line (e.g., c1)")
-                print("  ls / ls<num>  - List all lines or a specific line")
-                print("  dl<num>       - Delete a specific line (e.g., dl1)")
-                print("  da            - Delete all lines")
-                print("  u             - Undo last change")
-                print("  r             - Redo last undone change")
-                print("  st/stl/stw/stc- Show document statistics (all, lines, words, chars)")
-                print("  w <file>      - Save the file")
-                print("  qw <file>     - Save and exit")
-                print("  ld <file>     - Load the file")
-                print("  q             - Quit Chill")
-                print("  qq            - Force quit without saving")
-                print("  f             - Search the word that you write")
-                print("  ? or help     - Show this help menu")
+                print("  i               - Enter Write Mode to insert text at the end")
+                print("  a / a<num>      - Append text flexibly (e.g., a1)")
+                print("  c<num>          - Change/edit an existing line (e.g., c1)")
+                print("  ls / ls<num>    - List all lines or a specific line")
+                print("  dl<num>         - Delete a specific line (e.g., dl1)")
+                print("  da              - Delete all lines")
+                print("  u               - Undo last change")
+                print("  r               - Redo last undone change")
+                print("  st/stl/stw/stc  - Show document statistics (all, lines, words, chars)")
+                print("  w <file>        - Save the file")
+                print("  qw <file>       - Save and exit")
+                print("  ld <file>       - Load the file")
+                print("  q               - Quit Chill")
+                print("  qq              - Force quit without saving")
+                print("  f               - Search the word that you write")
+                print("  ? or help       - Show this help menu")
 
             elif cmd.startswith("f "):
                 keyword = cmd[2:].strip()
