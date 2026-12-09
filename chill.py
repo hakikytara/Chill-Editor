@@ -438,7 +438,7 @@ def main():
                         if replaced_count > 0:
                             save_state()
                             lines = updated_lines
-                            print(f"Replaced {replaced_count occurrence(s) of '{old_text}' with '{new_text}'.")
+                            print(f"Replaced {replaced_count} occurrence(s) of '{old_text}' with '{new_text}'.")
                         else:
                             print(f"'{old_text}' not found.")
 
