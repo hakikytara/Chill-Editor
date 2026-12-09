@@ -27,7 +27,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `ld <file>` for load the file.
  
 ## How to Run (Linux)
-Now Linux is more easy, because it has binary file that added on Releases, you can install the binaries (the chill file that included in latest release). But if you want classic method, you need Python 3 and Git on your Linux or WSL:
+Now Linux is more easy, because it has binary file that added on Releases, you can install the binaries (the chill file python binary file is included in every releases) and no more `git clone`. But if you want classic method, you need Python 3 and Git on your Linux or WSL, follow these simple steps:
 
 1. **Clone the repository:**
    ```bash
@@ -42,7 +42,7 @@ Now Linux is more easy, because it has binary file that added on Releases, you c
    python3 chill.py
 
 ## How to Run (Windows)
-Make sure in you PowerShell or CMD has Python installed (or your windows has Python) and Git, follow these simple steps:
+Windows still using classic methods, which is `git clone` because the chill python binary file is for linux. Make sure in you PowerShell or CMD has Python installed (or your windows has Python) and Git, follow these simple steps:
 
 1. **Clone the repository:**
    ```cmd
@@ -57,3 +57,8 @@ Make sure in you PowerShell or CMD has Python installed (or your windows has Pyt
    python chill.py
    
 And voila, you can use Chill Editor whenever you want.
+
+## Disclaimer
+THIS TEXT EDITOR IS A TOOL, OPEN-SOURCE, AND FREE FOREVER AS THE LICENSE SAID. THIS TOOL NOR APPLICATION IS NOT FOR SALE, ALL PURCHASE OFFERS AND ATTEMPT TO PURCHASE ARE REJECTED WITHOUT EXCEPTION.
+
+&copy; Created by HakikyTara 2026. All rights reserved.
