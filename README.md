@@ -62,4 +62,6 @@ And voila, you can use Chill Editor whenever you want.
 ## Disclaimer
 THIS TEXT EDITOR IS A TOOL, OPEN-SOURCE, AND FREE FOREVER AS THE LICENSE SAID. THIS TOOL NOR APPLICATION IS NOT FOR SALE, ALL PURCHASE OFFERS AND ATTEMPTS TO PURCHASE ARE REJECTED WITHOUT EXCEPTION.
 
+Also Chill-Editor or Chill is an Alpha Quality or Beta Quality Software, expect some bugs or weird things that happened. The author of this project has been working a lot to fixing bugs and adding new features everyday.
+
 &copy; Created by HakikyTara 2026.
