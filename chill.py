@@ -125,11 +125,24 @@ def main():
     redo_stack = []
     mode = 'COMMAND'
 
+    last_saved_lines = list(lines)
+    last_saved_file = None
+
+    def has_unsaved_changes():
+        return lines != last_saved_lines
+
+    def save_to_file(filepath):
+        nonlocal last_saved_lines, last_saved_file
+        with open(filepath, 'w', encoding='utf-8') as f:
+            f.write("\n".join(lines) + "\n")
+        last_saved_lines = list(lines)
+        last_saved_file = filepath
+
     def save_state():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.18-2 ---")
+    print("--- Chill Editor v0.18-3 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     def parse_range(range_str, total_lines):
@@ -161,6 +174,30 @@ def main():
                 continue
 
             if cmd == 'q':
+                if has_unsaved_changes():
+                    print("Warning: You have unsaved changes!")
+                    choice = input("Save before quitting? [s]save / [d]iscard / [c]ancel: ").strip().lower()
+                    if choice == 's':
+                        target_file = last_saved_file
+                        if not target_file:
+                            target_file = input("Enter filename to save: ").strip()
+                        if target_file:
+                            try:
+                                save_to_file(target_file)
+                                print(f"Saved to {target_file}. Exiting Chill...")
+                                break
+                            except Exception as e:
+                                print(f"Failed to save: {e}. Stayed in Command Mode.")
+                                continue
+                        else:
+                            print("Filename cannot be empty. Stayed in Command Mode.")
+                            continue
+                    elif choice == 'd':
+                        print("Discarding unsaved changes. Exiting Chill...")
+                        break
+                    else:
+                        print("Quit cancelled.")
+                        continue
                 print("Exiting Chill...")
                 break
 
@@ -402,11 +439,10 @@ def main():
 
             elif cmd.startswith('w '):
                 parts = cmd.split(maxsplit=1)
-                if len(parts) > 1:
-                    filename = parts[1]
+                if len(parts) > 1 and parts[1].strip():
+                    filename = parts[1].strip()
                     try:
-                        with open(filename, 'w', encoding='utf-8') as f:
-                            f.write("\n".join(lines) + "\n")
+                        save_to_file(filename)
                         print(f"Saved to {filename}")
                     except Exception as e:
                         print(f"Failed to save: {e}")
@@ -415,11 +451,10 @@ def main():
 
             elif cmd.startswith('qw '):
                 parts = cmd.split(maxsplit=1)
-                if len(parts) > 1:
-                    filename = parts[1]
+                if len(parts) > 1 and parts[1].strip():
+                    filename = parts[1].strip()
                     try:
-                        with open(filename, 'w', encoding='utf-8') as f:
-                            f.write("\n".join(lines) + "\n")
+                        save_to_file(filename)
                         print(f"Saved to {filename}. Exiting...")
                         break
                     except Exception as e:
@@ -429,7 +464,7 @@ def main():
 
             elif cmd.startswith('ld '):
                 parts = cmd.split(maxsplit=1)
-                if len(parts) > 1:
+                if len(parts) > 1 and parts[1].strip():
                     filename = parts[1].strip()
                     try:
                         with open(filename, 'r', encoding='utf-8') as f:
@@ -437,6 +472,8 @@ def main():
                             save_state()
                             lines.clear()
                             lines.extend(new_lines)
+                            last_saved_lines = list(lines)
+                            last_saved_file = filename
                             print(f"Loaded {filename} ({len(lines)} lines).")
                     except FileNotFoundError:
                         print(f"File '{filename}' not found.")
