@@ -25,6 +25,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `r` for redo what you write.
   - `st/stl/stw/stc` show document statistics (all, lines, words, chars)
   - `ld <file>` for load the file.
+  - `rep <old>/<new>` for change the old word to new word (e.g., rep hello/Hello)
  
 ## How to Run (Linux)
 Now Linux is more easy, because it has binary file that added on Releases, you can install the binaries (the chill file python binary file is included in every releases) and no more `git clone`. But if you want classic method, you need Python 3 and Git on your Linux or WSL, follow these simple steps:
