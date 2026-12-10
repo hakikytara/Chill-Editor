@@ -1,5 +1,6 @@
 import os
 import sys
+import select
 import platform
 
 # Operating system detection
@@ -8,47 +9,114 @@ IS_WINDOWS = platform.system() == "Windows"
 if IS_WINDOWS:
     import msvcrt
 else:
-    import select
     import termios
     import tty
 
-def get_char():
+
+def _read_escape_token(fd):
+    """Read escape sequence after initial 0x1b byte on POSIX/WSL."""
+    r1, _, _ = select.select([fd], [], [], 0.25)
+    if not r1:
+        return 'ESC'
+
+    b1 = sys.stdin.buffer.raw.read(1)
+    if not b1:
+        return 'ESC'
+
+    ch1 = b1.decode('latin-1', errors='ignore')
+    if ch1 in ('[', 'O'):
+        r2, _, _ = select.select([fd], [], [], 0.25)
+        if not r2:
+            return 'IGNORE'
+
+        b2 = sys.stdin.buffer.raw.read(1)
+        if not b2:
+            return 'IGNORE'
+
+        ch2 = b2.decode('latin-1', errors='ignore')
+        mapping = {
+            'A': 'UP',
+            'B': 'DOWN',
+            'C': 'RIGHT',
+            'D': 'LEFT',
+        }
+        if ch2 in mapping:
+            return mapping[ch2]
+
+        # Drain longer CSI sequences (e.g., \x1b[1;5A or \x1b[3~) so trailing bytes don't leak
+        if ch2.isdigit() or ch2 == ';':
+            while True:
+                rm, _, _ = select.select([fd], [], [], 0.08)
+                if not rm:
+                    break
+                bt = sys.stdin.buffer.raw.read(1)
+                if not bt:
+                    break
+                cht = bt.decode('latin-1', errors='ignore')
+                if cht.isalpha() or cht == '~':
+                    break
+        return 'IGNORE'
+
+    return 'IGNORE'
+
+
+def get_key():
+    """Return normalized key tokens ('ESC', 'LEFT', 'RIGHT', 'UP', 'DOWN', 'BACKSPACE', 'ENTER') or a char."""
     if IS_WINDOWS:
-        if msvcrt.kbhit():
-            ch = msvcrt.getch()
-            try:
-                return ch.decode('utf-8')
-            except UnicodeDecodeError:
-                return ''
-        return ''
+        if not msvcrt.kbhit():
+            return ''
+        b = msvcrt.getch()
+        if b in (b'\x00', b'\xe0'):
+            if msvcrt.kbhit():
+                b2 = msvcrt.getch()
+                win_map = {
+                    b'H': 'UP',
+                    b'P': 'DOWN',
+                    b'K': 'LEFT',
+                    b'M': 'RIGHT',
+                }
+                return win_map.get(b2, 'IGNORE')
+            return 'IGNORE'
+        if b == b'\x1b':
+            return 'ESC'
+        if b in (b'\r', b'\n'):
+            return 'ENTER'
+        if b in (b'\x08', b'\x7f'):
+            return 'BACKSPACE'
+        try:
+            return b.decode('utf-8')
+        except UnicodeDecodeError:
+            return ''
     else:
         fd = sys.stdin.fileno()
         old_settings = termios.tcgetattr(fd)
         try:
             tty.setraw(fd)
-            ch = sys.stdin.read(1)
+            b = sys.stdin.buffer.raw.read(1)
+            if not b:
+                return ''
+            if b == b'\x1b':
+                return _read_escape_token(fd)
+            if b in (b'\r', b'\n'):
+                return 'ENTER'
+            if b in (b'\x7f', b'\x08'):
+                return 'BACKSPACE'
+            try:
+                return b.decode('utf-8')
+            except UnicodeDecodeError:
+                return ''
         finally:
             termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
-        return ch
 
-def consume_if_arrow_sequence():
-    if IS_WINDOWS:
-        return False
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
-    try:
-        tty.setraw(fd)
-        rlist, _, _ = select.select([fd], [], [], 0.02)
-        if not rlist:
-            return False
-        seq = sys.stdin.read(1)
-        if seq == '[':
-            rlist2, _, _ = select.select([fd], [], [], 0.02)
-            if rlist2:
-                sys.stdin.read(1)
-        return True
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
+def _render_line(prompt_prefix, buf, cursor_pos):
+    """Redraw current line cleanly and place terminal cursor at cursor_pos."""
+    text = "".join(buf)
+    # 1-based column for ANSI cursor positioning: len(prompt_prefix) + cursor_pos + 1
+    col = len(prompt_prefix) + cursor_pos + 1
+    sys.stdout.write(f"\r\033[K{prompt_prefix}{text}\033[{col}G")
+    sys.stdout.flush()
+
 
 def main():
     os.system('clear' if not IS_WINDOWS else 'cls')
@@ -61,7 +129,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.18-1 ---")
+    print("--- Chill Editor v0.18-2 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     def parse_range(range_str, total_lines):
@@ -80,7 +148,7 @@ def main():
         if start < 1 or end > total_lines:
             return None, f"Range out of bounds. Current total lines: {total_lines}."
         if start > end:
-            return None, f"Invalid range: start line cannot be greater than end line."
+            return None, "Invalid range: start line cannot be greater than end line."
 
         return (start, end), None
 
@@ -138,47 +206,90 @@ def main():
                         print(f"Total Characters : {total_chars}")
 
             elif cmd == 'i':
-                print("--- [WRITE MODE] Press ESC to return to Command Mode ---")
+                print("--- [WRITE MODE] Arrows: move/edit lines | ESC: Command Mode ---")
                 mode = 'WRITE'
-                current_line = []
 
-                line_num = len(lines) + 1
-                print(f"{line_num} | ", end="", flush=True)
+                # Working buffer of lines starting from existing lines + one new trailing line
+                work_lines = list(lines) + [""]
+                cur_line_idx = len(work_lines) - 1
+                current_line = list(work_lines[cur_line_idx])
+                cursor_pos = len(current_line)
+                prompt = f"{cur_line_idx + 1} | "
+                _render_line(prompt, current_line, cursor_pos)
+
+                def sync_current_into_work():
+                    work_lines[cur_line_idx] = "".join(current_line)
 
                 while mode == 'WRITE':
-                    char = get_char()
-                    if not char:
+                    key = get_key()
+                    if not key or key == 'IGNORE':
                         continue
 
-                    if ord(char) == 27:
-                        if consume_if_arrow_sequence():
-                            continue
+                    if key == 'ESC':
+                        sync_current_into_work()
+                        # Drop trailing empty line if untouched at the end
+                        final_lines = list(work_lines)
+                        if final_lines and final_lines[-1] == "":
+                            final_lines.pop()
                         print("\n--- [COMMAND MODE] ---")
-                        if current_line:
+                        if final_lines != lines:
                             save_state()
-                            lines.append("".join(current_line))
+                            lines = final_lines
                         mode = 'COMMAND'
                         break
 
-                    elif char == '\n' or char == '\r':
+                    elif key == 'LEFT':
+                        if cursor_pos > 0:
+                            cursor_pos -= 1
+                            _render_line(prompt, current_line, cursor_pos)
+
+                    elif key == 'RIGHT':
+                        if cursor_pos < len(current_line):
+                            cursor_pos += 1
+                            _render_line(prompt, current_line, cursor_pos)
+
+                    elif key == 'UP':
+                        if cur_line_idx > 0:
+                            sync_current_into_work()
+                            cur_line_idx -= 1
+                            current_line = list(work_lines[cur_line_idx])
+                            cursor_pos = min(cursor_pos, len(current_line))
+                            prompt = f"{cur_line_idx + 1} | "
+                            print()
+                            _render_line(prompt, current_line, cursor_pos)
+
+                    elif key == 'DOWN':
+                        if cur_line_idx < len(work_lines) - 1:
+                            sync_current_into_work()
+                            cur_line_idx += 1
+                            current_line = list(work_lines[cur_line_idx])
+                            cursor_pos = min(cursor_pos, len(current_line))
+                            prompt = f"{cur_line_idx + 1} | "
+                            print()
+                            _render_line(prompt, current_line, cursor_pos)
+
+                    elif key == 'ENTER':
+                        sync_current_into_work()
+                        cur_line_idx += 1
+                        if cur_line_idx >= len(work_lines):
+                            work_lines.append("")
+                        current_line = list(work_lines[cur_line_idx])
+                        cursor_pos = len(current_line)
+                        prompt = f"{cur_line_idx + 1} | "
                         print()
-                        save_state()
-                        lines.append("".join(current_line))
-                        current_line = []
+                        _render_line(prompt, current_line, cursor_pos)
 
-                        line_num = len(lines) + 1
-                        print(f"{line_num} | ", end="", flush=True)
-
-                    elif ord(char) == 127 or ord(char) == 8:
-                        if current_line:
-                            current_line.pop()
-                            sys.stdout.write('\b \b')
-                            sys.stdout.flush()
+                    elif key == 'BACKSPACE':
+                        if cursor_pos > 0:
+                            current_line.pop(cursor_pos - 1)
+                            cursor_pos -= 1
+                            _render_line(prompt, current_line, cursor_pos)
 
                     else:
-                        current_line.append(char)
-                        sys.stdout.write(char)
-                        sys.stdout.flush()
+                        if len(key) == 1 and key.isprintable():
+                            current_line.insert(cursor_pos, key)
+                            cursor_pos += 1
+                            _render_line(prompt, current_line, cursor_pos)
                 continue
 
             elif cmd == 'a' or (cmd.startswith('a') and cmd[1:].isdigit()):
@@ -194,16 +305,17 @@ def main():
 
                 mode = 'WRITE'
                 current_line = []
-
+                cursor_pos = 0
                 line_num = target_idx + 1 if target_idx < len(lines) else len(lines) + 1
-                print(f"{line_num} | ", end="", flush=True)
+                prompt = f"{line_num} | "
+                _render_line(prompt, current_line, cursor_pos)
 
                 while mode == 'WRITE':
-                    char = get_char()
-                    if not char:
+                    key = get_key()
+                    if not key or key == 'IGNORE':
                         continue
 
-                    if ord(char) == 27:
+                    if key == 'ESC':
                         print("\n--- [COMMAND MODE] ---")
                         if current_line:
                             save_state()
@@ -215,8 +327,21 @@ def main():
                         mode = 'COMMAND'
                         break
 
-                    elif char == '\n' or char == '\r':
-                        print()
+                    elif key == 'LEFT':
+                        if cursor_pos > 0:
+                            cursor_pos -= 1
+                            _render_line(prompt, current_line, cursor_pos)
+
+                    elif key == 'RIGHT':
+                        if cursor_pos < len(current_line):
+                            cursor_pos += 1
+                            _render_line(prompt, current_line, cursor_pos)
+
+                    elif key in ('UP', 'DOWN'):
+                        # Keep append mode focused on inserting new lines without leaking escape bytes
+                        continue
+
+                    elif key == 'ENTER':
                         save_state()
                         new_text = "".join(current_line)
                         if target_idx >= len(lines):
@@ -225,26 +350,29 @@ def main():
                             lines.insert(target_idx, new_text)
                         target_idx += 1
                         current_line = []
-
+                        cursor_pos = 0
                         line_num = target_idx + 1 if target_idx < len(lines) else len(lines) + 1
-                        print(f"{line_num} | ", end="", flush=True)
+                        prompt = f"{line_num} | "
+                        print()
+                        _render_line(prompt, current_line, cursor_pos)
 
-                    elif ord(char) == 127 or ord(char) == 8:
-                        if current_line:
-                            current_line.pop()
-                            sys.stdout.write('\b \b')
-                            sys.stdout.flush()
+                    elif key == 'BACKSPACE':
+                        if cursor_pos > 0:
+                            current_line.pop(cursor_pos - 1)
+                            cursor_pos -= 1
+                            _render_line(prompt, current_line, cursor_pos)
 
                     else:
-                        current_line.append(char)
-                        sys.stdout.write(char)
-                        sys.stdout.flush()
+                        if len(key) == 1 and key.isprintable():
+                            current_line.insert(cursor_pos, key)
+                            cursor_pos += 1
+                            _render_line(prompt, current_line, cursor_pos)
                 continue
 
             elif cmd.startswith('dl'):
                 arg = cmd[2:].strip()
                 if not arg:
-                    print("Invalid format. Use: dl<num> or dl <start>-<end> (e.g., dl1 or dl 2-5")
+                    print("Invalid format. Use: dl<num> or dl <start>-<end> (e.g., dl1 or dl 2-5)")
                 elif arg.isdigit():
                     target_idx = int(arg) - 1
                     if 0 <= target_idx < len(lines):
@@ -252,7 +380,7 @@ def main():
                         deleted_line = lines.pop(target_idx)
                         print(f"Deleted line {target_idx + 1}: '{deleted_line}'")
                     else:
-                        print(f"Line {target_idx + 1} not found")
+                        print(f"Line {target_idx + 1} not found.")
                 else:
                     parsed, err = parse_range(arg, len(lines))
                     if err:
@@ -260,7 +388,7 @@ def main():
                     else:
                         start, end = parsed
                         save_state()
-                        for idx in range(end - 1, start -2, -1):
+                        for idx in range(end - 1, start - 2, -1):
                             lines.pop(idx)
                         print(f"Deleted lines {start}-{end}.")
 
@@ -277,7 +405,7 @@ def main():
                 if len(parts) > 1:
                     filename = parts[1]
                     try:
-                        with open(filename, 'w') as f:
+                        with open(filename, 'w', encoding='utf-8') as f:
                             f.write("\n".join(lines) + "\n")
                         print(f"Saved to {filename}")
                     except Exception as e:
@@ -290,7 +418,7 @@ def main():
                 if len(parts) > 1:
                     filename = parts[1]
                     try:
-                        with open(filename, 'w') as f:
+                        with open(filename, 'w', encoding='utf-8') as f:
                             f.write("\n".join(lines) + "\n")
                         print(f"Saved to {filename}. Exiting...")
                         break
@@ -347,19 +475,19 @@ def main():
 
                 if 0 <= target_idx < len(lines):
                     print(f"--- [CHANGE LINE {target_idx + 1}] Original: {lines[target_idx]} ---")
-                    print("Type/Backspace to edit, press ENTER or ESC to finish:")
+                    print("Arrows: move cursor | Type/Backspace: edit | ENTER or ESC: finish")
                     mode = 'WRITE'
                     prefix = ">>> "
                     current_line = list(lines[target_idx])
-                    sys.stdout.write(f"{prefix}{''.join(current_line)}")
-                    sys.stdout.flush()
+                    cursor_pos = len(current_line)
+                    _render_line(prefix, current_line, cursor_pos)
 
                     while mode == 'WRITE':
-                        char = get_char()
-                        if not char:
+                        key = get_key()
+                        if not key or key == 'IGNORE':
                             continue
 
-                        if ord(char) == 27 or char in ('\n', '\r'):
+                        if key in ('ESC', 'ENTER'):
                             print("\n--- [COMMAND MODE] ---")
                             new_text = "".join(current_line)
                             if new_text != lines[target_idx]:
@@ -371,16 +499,30 @@ def main():
                             mode = 'COMMAND'
                             break
 
-                        elif ord(char) == 127 or ord(char) == 8:
-                            if current_line:
-                                current_line.pop()
-                                sys.stdout.write(f"\r\033[K{prefix}{''.join(current_line)}")
-                                sys.stdout.flush()
-                        
+                        elif key == 'LEFT':
+                            if cursor_pos > 0:
+                                cursor_pos -= 1
+                                _render_line(prefix, current_line, cursor_pos)
+
+                        elif key == 'RIGHT':
+                            if cursor_pos < len(current_line):
+                                cursor_pos += 1
+                                _render_line(prefix, current_line, cursor_pos)
+
+                        elif key in ('UP', 'DOWN'):
+                            continue
+
+                        elif key == 'BACKSPACE':
+                            if cursor_pos > 0:
+                                current_line.pop(cursor_pos - 1)
+                                cursor_pos -= 1
+                                _render_line(prefix, current_line, cursor_pos)
+
                         else:
-                            current_line.append(char)
-                            sys.stdout.write(f"\r\033[K{prefix}{''.join(current_line)}")
-                            sys.stdout.flush()
+                            if len(key) == 1 and key.isprintable():
+                                current_line.insert(cursor_pos, key)
+                                cursor_pos += 1
+                                _render_line(prefix, current_line, cursor_pos)
 
                 else:
                     print(f"Line {target_idx + 1} not found.")
@@ -388,7 +530,7 @@ def main():
 
             elif cmd == "?" or cmd == "help":
                 print("--- Chill Editor Help ---")
-                print("  i               - Enter Write Mode to insert text at the end")
+                print("  i               - Enter Write Mode (arrows move/edit, ESC to exit)")
                 print("  a / a<num>      - Append text flexibly (e.g., a1)")
                 print("  c<num>          - Change/edit an existing line (e.g., c1)")
                 print("  ls / ls<num>    - List all lines or a specific line")
@@ -402,7 +544,7 @@ def main():
                 print("  ld <file>       - Load the file")
                 print("  q               - Quit Chill")
                 print("  qq              - Force quit without saving")
-                print("  f               - Search the word that you write")
+                print("  f <word>        - Search the word that you write")
                 print("  rep <old>/<new> - Replace old word with new word")
                 print("  ? or help       - Show this help menu")
 
@@ -423,17 +565,17 @@ def main():
                 else:
                     old_text, new_text = payload.split("/", 1)
                     if not old_text:
-                        print("Old text cnnot be empty.")
+                        print("Old text cannot be empty.")
                     else:
-                        replace_count = 0
+                        replaced_count = 0
                         updated_lines = []
                         for line in lines:
                             count = line.count(old_text)
                             if count > 0:
-                                replace_count += count
+                                replaced_count += count
                                 updated_lines.append(line.replace(old_text, new_text))
                             else:
-                                updated_lines.append()
+                                updated_lines.append(line)
 
                         if replaced_count > 0:
                             save_state()
@@ -445,6 +587,7 @@ def main():
             else:
                 if cmd:
                     print(f"Unknown command: '{cmd}'")
+
 
 if __name__ == "__main__":
     main()
