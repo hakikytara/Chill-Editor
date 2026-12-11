@@ -142,7 +142,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.19.0 ---")
+    print("--- Chill Editor v0.19.1 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     def parse_range(range_str, total_lines):
@@ -598,6 +598,7 @@ def main():
                 print("  f <word>        - Search the word that you write")
                 print("  rep <old>/<new> - Replace old word with new word")
                 print("  cp<num>         - Duplicate a line below itself (e.g., cp1)")
+                print("  clear           - Clear screen view without losing document")
                 print("  ? or help       - Show this help menu")
 
             elif cmd.startswith("f "):
@@ -635,6 +636,13 @@ def main():
                             print(f"Replaced {replaced_count} occurrence(s) of '{old_text}' with '{new_text}'.")
                         else:
                             print(f"'{old_text}' not found.")
+
+            elif cmd == 'clear':
+                if IS_WINDOWS:
+                    os.system('cls')
+                else:
+                    sys.stdout.write("\033[2J\033[H\033[3J")
+                    sys.stdout.flush()
 
             else:
                 if cmd:
