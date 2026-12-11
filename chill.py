@@ -142,7 +142,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.18-3 ---")
+    print("--- Chill Editor v0.19.0 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     def parse_range(range_str, total_lines):
@@ -565,6 +565,20 @@ def main():
                     print(f"Line {target_idx + 1} not found.")
                 continue
 
+            elif cmd.startswith('cp'):
+                arg = cmd[2:].strip()
+                if not arg or not arg.isdigit():
+                    print("Invalid format. Use: cp<num> or cp <num> (e.g., cp1 or cp 1)")
+                else:
+                    target_idx = int(arg) - 1
+                    if 0 <= target_idx < len(lines):
+                        save_state()
+                        duplicated_line = lines[target_idx]
+                        lines.insert(target_idx + 1, duplicated_line)
+                        print(f"Duplicated line {target_idx + 1} to line {target_idx + 2}.")
+                    else:
+                        print(f"Line {target_idx + 1} not found.")
+
             elif cmd == "?" or cmd == "help":
                 print("--- Chill Editor Help ---")
                 print("  i               - Enter Write Mode (arrows move/edit, ESC to exit)")
@@ -583,6 +597,7 @@ def main():
                 print("  qq              - Force quit without saving")
                 print("  f <word>        - Search the word that you write")
                 print("  rep <old>/<new> - Replace old word with new word")
+                print("  cp<num>         - Duplicate a line below itself (e.g., cp1)")
                 print("  ? or help       - Show this help menu")
 
             elif cmd.startswith("f "):
