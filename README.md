@@ -16,7 +16,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `ls` for Listing all lines, or view specific line or view a wide-range number (e.g., `ls2`, `ls 2-5`)
   - `dl` for Delete a specific line or wide-range number (e.g., `dl1`, `dl 1-3`)
   - `da` for Delete lines (clear document)
-  - `w <filename>` for Save the File.
+  - `w <filename>` or `w` for Save the File (the `w` only command is for already loaded file and it's for fast-save).
   - `qw <filename>` for Save and Exit.
   - `q` for Quitting from Chill.
   - `qq` Force quit without saving anything.
