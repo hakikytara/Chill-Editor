@@ -4,6 +4,12 @@
 ![Windows](https://img.shields.io/badge/Windows-0078D6?style=for-the-badge&logo=windows&logoColor=white)
 ![Git](https://img.shields.io/badge/Git-F05032?style=for-the-badge&logo=git&logoColor=white)
 
+<div align="center">
+  
+![Chill Editor Logo](chill-logo.png)
+  
+</div>
+
 **Chill Editor** or basically **Chill**, is a minimalist line-based editor built in Python. Inspired from old unix/linux editor called *ed*. Chill Editor designated as a "modernized" version of *ed* and has more intuitive editing experience for Linux, WSL, and Windows users.
 
 ## Features
