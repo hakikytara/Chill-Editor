@@ -34,6 +34,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `rep <old>/<new>` for change the old word to new word (e.g., rep hello/Hello)
   - `cp<num>` for duplicate line below itself (e.g., cp1 or cp 1)
   - `clear` for clearing the view of Chill without losing document.
+  - `info` for showing file, save status, and line information.
   - `?` or `help` for showing Chill Editor Help Commands.
  
 ## How to Run (Linux)
