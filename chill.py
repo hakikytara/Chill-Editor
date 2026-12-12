@@ -142,7 +142,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.19.1 ---")
+    print("--- Chill Editor v0.19.2 ---")
     print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
 
     def parse_range(range_str, total_lines):
@@ -436,6 +436,16 @@ def main():
                     print("All lines deleted.")
                 else:
                     print("Document is already empty.")
+
+            elif cmd == 'w':
+                if last_saved_file:
+                    try:
+                        save_to_file(last_saved_file)
+                        print(f"Saved to {last_saved_file}")
+                    except Exception as e:
+                        print(f"Failed to save: {e}")
+                else:
+                    print("No active filename yet. Use: w <filename>")
 
             elif cmd.startswith('w '):
                 parts = cmd.split(maxsplit=1)
