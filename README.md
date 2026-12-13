@@ -35,6 +35,7 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `cp<num>` for duplicate line below itself (e.g., cp1 or cp 1)
   - `clear` for clearing the view of Chill without losing document.
   - `info` for showing file, save status, and line information.
+  - `mv <from> <to>` Move a line to another position (e.g., mv 5 2)
   - `?` or `help` for showing Chill Editor Help Commands.
  
 ## How to Run (Linux)
