@@ -212,6 +212,7 @@ def print_help():
     print("  clear             - Clear screen view without losing document")
     print("  q / qq            - Quit (with unsaved check) or force quit")
     print("  info              - Show file, save status, and line count info")
+    print("  mv <from> <to>    - Moving a line to another position (e.g, mv 5 2)")
     print("  ? or help         - Show this help menu")
 
 
@@ -237,8 +238,8 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.20.0 ---")
-    print("Type 'i' to write, 'st' for statistics, 'u' to undo, 'q' to quit.")
+    print("--- Chill Editor v0.20.1 ---")
+    print("Type 'i' to write, '?' for help menu, 'st' for statistics, 'q' to quit.")
 
     while True:
         try:
@@ -601,6 +602,24 @@ def main():
             print(f"  File    : {file_label}")
             print(f"  Status  : {save_status}")
             print(f"  Lines   : {len(lines)}")
+
+        elif cmd.startswith("mv"):
+            parts = cmd.split()
+            if len(parts) != 3 or not (parts[1].isdigit() and parts[2].isdigit()):
+                print("Invalid format. Use: mv <from> <to> (e.g., mv 5 2")
+            else:
+                from_line = int(parts[1])
+                to_line = int(parts[2])
+                total = len(lines)
+                if not (1 <= from_line <= total and 1 <= to_line <= total):
+                    print(f"Line number out of range. Current total lines: {total}.")
+                elif from_line == to_line:
+                    print(f"Line {from_line} is already at position {to_line}.")
+                else:
+                    save_state()
+                    moved_line = lines.pop(from_line - 1)
+                    lines.insert(to_line - 1, moved_line)
+                    print(f"Move line {from_line} to line {to_line}.")
 
         else:
             print(f"Unknown command: '{cmd}'")
