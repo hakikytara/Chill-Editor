@@ -213,6 +213,7 @@ def print_help():
     print("  q / qq            - Quit (with unsaved check) or force quit")
     print("  info              - Show file, save status, and line count info")
     print("  mv <from> <to>    - Moving a line to another position (e.g, mv 5 2)")
+    print("  j <start> <end>   - Combines consecutive line into one line (e.g., j 2 4)")
     print("  ? or help         - Show this help menu")
 
 
@@ -238,7 +239,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.20.1 ---")
+    print("--- Chill Editor v0.20.2 ---")
     print("Type 'i' to write, '?' for help menu, 'st' for statistics, 'q' to quit.")
 
     while True:
@@ -621,9 +622,31 @@ def main():
                     lines.insert(to_line - 1, moved_line)
                     print(f"Move line {from_line} to line {to_line}.")
 
+        elif cmd.startswith('j'):
+            parts = cmd.split()
+            if len(parts) != 3:
+                print("Invalid format. Use: j <start> <end>")
+            else:
+                if not (parts[1].isdigit() and parts[2].isdigit()):
+                    print("Invalid format. Use: j <start> <end>")
+                else:
+                    start_line = int(parts[1])
+                    end_line = int(parts[2])
+                    total = len(lines)
+                    if not (1 <= start_line <= total and 1 <= end_line <= total):
+                        print(f"Line number out of range. Current total lines: {total}.")
+                    elif start_line > end_line:
+                        print("Invalid range. start line cannot be greated than end line")
+                    elif start_line == end_line:
+                        print("Only one row selected. Nothing merged.")
+                    else:
+                        save_state()
+                        merged = " ".join(lines[start_line - 1: end_line])
+                        lines[start_line - 1: end_line] = [merged]
+                        print(f"Merged lines {start_line} to {end_line}.")
+
         else:
             print(f"Unknown command: '{cmd}'")
-
 
 if __name__ == "__main__":
     main()
