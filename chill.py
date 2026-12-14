@@ -170,6 +170,20 @@ def _edit_line_session(prompt_prefix, initial_text="", cursor_pos=None, allow_up
             _render_line(prompt_prefix, buf, cursor_pos)
 
 
+def parse_single_line(arg, total_lines, usage_msg, allow_end_plus_one=False):
+    """Parse a 1-based single line number string into a 0-based index or return an error message."""
+    clean_arg = arg.strip()
+    if not clean_arg or not clean_arg.isdigit():
+        return None, usage_msg
+
+    line_num = int(clean_arg)
+    max_allowed = total_lines + 1 if allow_end_plus_one else total_lines
+    if line_num < 1 or line_num > max_allowed:
+        return None, f"Line number out of range. Current total lines: {total_lines}."
+
+    return line_num - 1, None
+
+
 def parse_range(range_str, total_lines):
     """Parse 'start-end' into (start, end) 1-based line numbers or return an error message."""
     if "-" not in range_str:
@@ -185,23 +199,37 @@ def parse_range(range_str, total_lines):
     end = int(right)
 
     if start < 1 or end > total_lines:
-        return None, f"Range out of bounds. Current total lines: {total_lines}."
+        return None, f"Line number out of range. Current total lines: {total_lines}."
     if start > end:
         return None, "Invalid range: start line cannot be greater than end line."
 
     return (start, end), None
 
 
+def parse_line_pair(parts, total_lines, usage_msg):
+    """Parse two 1-based line numbers from ['cmd', 'a', 'b'] into (a, b) or return an error message."""
+    if len(parts) != 3 or not (parts[1].isdigit() and parts[2].isdigit()):
+        return None, usage_msg
+
+    first = int(parts[1])
+    second = int(parts[2])
+
+    if not (1 <= first <= total_lines and 1 <= second <= total_lines):
+        return None, f"Line number out of range. Current total lines: {total_lines}."
+
+    return (first, second), None
+
+
 def print_help():
     """Display Chill Editor command help."""
     print("--- Chill Editor Help ---")
     print("  i                 - Enter Write Mode (arrows move/edit, ESC to exit)")
-    print("  a / a<num>        - Append text at end or after line <num> (e.g., a1)")
-    print("  c<num>            - Change/edit an existing line (e.g., c1)")
+    print("  a / a<num>        - Append text at end or before line <num> (e.g., a1 or a 1)")
+    print("  c<num>            - Change/edit an existing line (e.g., c1 or c 1)")
     print("  ls / ls<num>      - List all lines, a line, or a range (e.g., ls 1-5)")
     print("  dl<num> / dl <r>  - Delete a line or range of lines (e.g., dl1 or dl 2-5)")
     print("  da                - Delete all lines")
-    print("  cp<num>           - Duplicate a line below itself (e.g., cp1)")
+    print("  cp<num>           - Duplicate a line below itself (e.g., cp1 or cp 1)")
     print("  f <word>          - Search for matching text in the document")
     print("  rep <old>/<new>   - Replace old text with new text")
     print("  u / r             - Undo or redo the last change")
@@ -212,8 +240,8 @@ def print_help():
     print("  clear             - Clear screen view without losing document")
     print("  q / qq            - Quit (with unsaved check) or force quit")
     print("  info              - Show file, save status, and line count info")
-    print("  mv <from> <to>    - Moving a line to another position (e.g, mv 5 2)")
-    print("  j <start> <end>   - Combines consecutive line into one line (e.g., j 2 4)")
+    print("  mv <from> <to>    - Move a line to another position (e.g., mv 5 2)")
+    print("  j <start> <end>   - Combine consecutive lines into one (e.g., j 2 4 or j 2-4)")
     print("  ? or help         - Show this help menu")
 
 
@@ -224,6 +252,24 @@ def main():
     redo_stack = []
     last_saved_lines = list(lines)
     last_saved_file = None
+
+    if len(sys.argv) > 2:
+        print("Note: Extra arguments ignored. Usage: python chill.py [filename]")
+
+    if len(sys.argv) >= 2:
+        filepath = sys.argv[1]
+        if os.path.exists(filepath):
+            try:
+                with open(filepath, 'r', encoding='utf-8') as f:
+                    lines = [line.rstrip('\r\n') for line in f.readlines()]
+                last_saved_lines = list(lines)
+                last_saved_file = filepath
+                print(f"Loaded {filepath} ({len(lines)} lines).")
+            except Exception as e:
+                print(f"Failed to load '{filepath}': {e}")
+        else:
+            last_saved_file = filepath
+            print(f"New buffer for '{filepath}' (file does not exist yet; use 'w' to create).")
 
     def has_unsaved_changes():
         return lines != last_saved_lines
@@ -239,7 +285,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.20.2 ---")
+    print("--- Chill Editor v0.21.0 ---")
     print("Type 'i' to write, '?' for help menu, 'st' for statistics, 'q' to quit.")
 
     while True:
@@ -369,14 +415,20 @@ def main():
                     saved_col = len(work_lines[cur_line_idx])
                     print()
 
-        elif cmd == 'a' or (cmd.startswith('a') and cmd[1:].isdigit()):
-            if cmd == 'a':
+        elif cmd == 'a' or cmd.startswith('a ') or (cmd.startswith('a') and cmd[1:].isdigit()):
+            arg = cmd[1:].strip()
+            if not arg:
                 print("--- [APPEND MODE - End of File] Press ESC to return ---")
                 target_idx = len(lines)
             else:
-                target_idx = int(cmd[1:]) - 1
-                if target_idx < 0 or target_idx > len(lines):
-                    print(f"Invalid line number. Current total lines: {len(lines)}")
+                target_idx, err = parse_single_line(
+                    arg,
+                    len(lines),
+                    "Invalid format. Use: a or a<num> (e.g., a1 or a 1)",
+                    allow_end_plus_one=True,
+                )
+                if err:
+                    print(err)
                     continue
                 print(f"--- [APPEND MODE - Line {target_idx + 1}] Press ESC to return ---")
 
@@ -409,19 +461,19 @@ def main():
                     target_idx += 1
                     print()
 
+        elif cmd == 'da':
+            if lines:
+                save_state()
+                lines.clear()
+                print("All lines deleted.")
+            else:
+                print("Document is already empty.")
+
         elif cmd.startswith('dl'):
             arg = cmd[2:].strip()
             if not arg:
                 print("Invalid format. Use: dl<num> or dl <start>-<end> (e.g., dl1 or dl 2-5)")
-            elif arg.isdigit():
-                target_idx = int(arg) - 1
-                if 0 <= target_idx < len(lines):
-                    save_state()
-                    deleted_line = lines.pop(target_idx)
-                    print(f"Deleted line {target_idx + 1}: '{deleted_line}'")
-                else:
-                    print(f"Line {target_idx + 1} not found.")
-            else:
+            elif "-" in arg:
                 parsed, err = parse_range(arg, len(lines))
                 if err:
                     print(err)
@@ -431,14 +483,18 @@ def main():
                     for idx in range(end - 1, start - 2, -1):
                         lines.pop(idx)
                     print(f"Deleted lines {start}-{end}.")
-
-        elif cmd == 'da':
-            if lines:
-                save_state()
-                lines.clear()
-                print("All lines deleted.")
             else:
-                print("Document is already empty.")
+                target_idx, err = parse_single_line(
+                    arg,
+                    len(lines),
+                    "Invalid format. Use: dl<num> or dl <start>-<end> (e.g., dl1 or dl 2-5)",
+                )
+                if err:
+                    print(err)
+                else:
+                    save_state()
+                    deleted_line = lines.pop(target_idx)
+                    print(f"Deleted line {target_idx + 1}: '{deleted_line}'")
 
         elif cmd == 'w':
             if last_saved_file:
@@ -498,13 +554,7 @@ def main():
             elif not arg:
                 for idx, line in enumerate(lines, 1):
                     print(f"{idx}: {line}")
-            elif arg.isdigit():
-                target_idx = int(arg) - 1
-                if 0 <= target_idx < len(lines):
-                    print(f"{target_idx + 1}: {lines[target_idx]}")
-                else:
-                    print(f"Line {target_idx + 1} not found.")
-            else:
+            elif "-" in arg:
                 parsed, err = parse_range(arg, len(lines))
                 if err:
                     print(err)
@@ -512,13 +562,44 @@ def main():
                     start, end = parsed
                     for idx in range(start, end + 1):
                         print(f"{idx}: {lines[idx - 1]}")
+            else:
+                target_idx, err = parse_single_line(
+                    arg,
+                    len(lines),
+                    "Invalid format. Use: ls, ls<num>, or ls <start>-<end> (e.g., ls1 or ls 1-5)",
+                )
+                if err:
+                    print(err)
+                else:
+                    print(f"{target_idx + 1}: {lines[target_idx]}")
 
-        elif cmd == 'c':
-            print("Invalid format. Use: c<line_number> (e.g., c1)")
+        elif cmd == 'clear':
+            clear_screen()
 
-        elif cmd.startswith('c') and cmd[1:].isdigit():
-            target_idx = int(cmd[1:]) - 1
-            if 0 <= target_idx < len(lines):
+        elif cmd.startswith('cp'):
+            arg = cmd[2:].strip()
+            target_idx, err = parse_single_line(
+                arg,
+                len(lines),
+                "Invalid format. Use: cp<num> or cp <num> (e.g., cp1 or cp 1)",
+            )
+            if err:
+                print(err)
+            else:
+                save_state()
+                lines.insert(target_idx + 1, lines[target_idx])
+                print(f"Duplicated line {target_idx + 1} to line {target_idx + 2}.")
+
+        elif cmd == 'c' or cmd.startswith('c ') or (cmd.startswith('c') and cmd[1:].isdigit()):
+            arg = cmd[1:].strip()
+            target_idx, err = parse_single_line(
+                arg,
+                len(lines),
+                "Invalid format. Use: c<num> or c <num> (e.g., c1 or c 1)",
+            )
+            if err:
+                print(err)
+            else:
                 print(f"--- [CHANGE LINE {target_idx + 1}] Original: {lines[target_idx]} ---")
                 print("Arrows: move cursor | Type/Backspace: edit | ENTER or ESC: finish")
                 _, new_text, _ = _edit_line_session(
@@ -535,21 +616,6 @@ def main():
                     print(f"Line {target_idx + 1} updated.")
                 else:
                     print("No changes made.")
-            else:
-                print(f"Line {target_idx + 1} not found.")
-
-        elif cmd.startswith('cp'):
-            arg = cmd[2:].strip()
-            if not arg or not arg.isdigit():
-                print("Invalid format. Use: cp<num> or cp <num> (e.g., cp1 or cp 1)")
-            else:
-                target_idx = int(arg) - 1
-                if 0 <= target_idx < len(lines):
-                    save_state()
-                    lines.insert(target_idx + 1, lines[target_idx])
-                    print(f"Duplicated line {target_idx + 1} to line {target_idx + 2}.")
-                else:
-                    print(f"Line {target_idx + 1} not found.")
 
         elif cmd in ('?', 'help'):
             print_help()
@@ -593,9 +659,6 @@ def main():
                     else:
                         print(f"'{old_text}' not found.")
 
-        elif cmd == 'clear':
-            clear_screen()
-
         elif cmd == 'info':
             file_label = last_saved_file if last_saved_file else "[untitled]"
             save_status = "unsaved changes" if has_unsaved_changes() else "saved"
@@ -604,49 +667,53 @@ def main():
             print(f"  Status  : {save_status}")
             print(f"  Lines   : {len(lines)}")
 
-        elif cmd.startswith("mv"):
+        elif cmd == 'mv' or cmd.startswith("mv "):
             parts = cmd.split()
-            if len(parts) != 3 or not (parts[1].isdigit() and parts[2].isdigit()):
-                print("Invalid format. Use: mv <from> <to> (e.g., mv 5 2")
+            parsed, err = parse_line_pair(
+                parts,
+                len(lines),
+                "Invalid format. Use: mv <from> <to> (e.g., mv 5 2)",
+            )
+            if err:
+                print(err)
             else:
-                from_line = int(parts[1])
-                to_line = int(parts[2])
-                total = len(lines)
-                if not (1 <= from_line <= total and 1 <= to_line <= total):
-                    print(f"Line number out of range. Current total lines: {total}.")
-                elif from_line == to_line:
+                from_line, to_line = parsed
+                if from_line == to_line:
                     print(f"Line {from_line} is already at position {to_line}.")
                 else:
                     save_state()
                     moved_line = lines.pop(from_line - 1)
                     lines.insert(to_line - 1, moved_line)
-                    print(f"Move line {from_line} to line {to_line}.")
+                    print(f"Moved line {from_line} to line {to_line}.")
 
-        elif cmd.startswith('j'):
-            parts = cmd.split()
-            if len(parts) != 3:
-                print("Invalid format. Use: j <start> <end>")
+        elif cmd == 'j' or cmd.startswith('j '):
+            arg = cmd[1:].strip()
+            if "-" in arg and len(arg.split()) == 1:
+                parsed, err = parse_range(arg, len(lines))
             else:
-                if not (parts[1].isdigit() and parts[2].isdigit()):
-                    print("Invalid format. Use: j <start> <end>")
+                parsed, err = parse_line_pair(
+                    cmd.split(),
+                    len(lines),
+                    "Invalid format. Use: j <start> <end> or j <start>-<end> (e.g., j 2 4)",
+                )
+
+            if err:
+                print(err)
+            else:
+                start_line, end_line = parsed
+                if start_line > end_line:
+                    print("Invalid range: start line cannot be greater than end line.")
+                elif start_line == end_line:
+                    print("Only one row selected. Nothing merged.")
                 else:
-                    start_line = int(parts[1])
-                    end_line = int(parts[2])
-                    total = len(lines)
-                    if not (1 <= start_line <= total and 1 <= end_line <= total):
-                        print(f"Line number out of range. Current total lines: {total}.")
-                    elif start_line > end_line:
-                        print("Invalid range. start line cannot be greated than end line")
-                    elif start_line == end_line:
-                        print("Only one row selected. Nothing merged.")
-                    else:
-                        save_state()
-                        merged = " ".join(lines[start_line - 1: end_line])
-                        lines[start_line - 1: end_line] = [merged]
-                        print(f"Merged lines {start_line} to {end_line}.")
+                    save_state()
+                    merged = " ".join(lines[start_line - 1: end_line])
+                    lines[start_line - 1: end_line] = [merged]
+                    print(f"Merged lines {start_line} to {end_line}.")
 
         else:
             print(f"Unknown command: '{cmd}'")
+
 
 if __name__ == "__main__":
     main()
