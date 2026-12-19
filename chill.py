@@ -223,27 +223,27 @@ def parse_line_pair(parts, total_lines, usage_msg):
 def print_help():
     """Display Chill Editor command help."""
     print("--- Chill Editor Help ---")
-    print("  i                 - Enter Write Mode (arrows move/edit, ESC to exit)")
-    print("  a / a<num>        - Append text at end or before line <num> (e.g., a1 or a 1)")
-    print("  c<num>            - Change/edit an existing line (e.g., c1 or c 1)")
-    print("  ls / ls<num>      - List all lines, a line, or a range (e.g., ls 1-5)")
-    print("  dl<num> / dl <r>  - Delete a line or range of lines (e.g., dl1 or dl 2-5)")
-    print("  da                - Delete all lines")
-    print("  cp<num>           - Duplicate a line below itself (e.g., cp1 or cp 1)")
-    print("  f <word>          - Search for matching text in the document")
-    print("  rep <old>/<new>   - Replace old text with new text")
-    print("  u / r             - Undo or redo the last change")
-    print("  st/stl/stw/stc    - Show document statistics (all, lines, words, chars)")
-    print("  w / w <file>      - Quick save active file, or save to <file>")
-    print("  ld <file>         - Load a file")
-    print("  qw <file>         - Save to <file> and exit")
-    print("  clear             - Clear screen view without losing document")
-    print("  q / qq            - Quit (with unsaved check) or force quit")
-    print("  info              - Show file, save status, and line count info")
-    print("  mv <from> <to>    - Move a line to another position (e.g., mv 5 2)")
-    print("  j <start> <end>   - Combine consecutive lines into one (e.g., j 2 4 or j 2-4)")
-    print("  ? or help         - Show this help menu")
-
+    print("  i                                      - Enter Write Mode (arrows move/edit, ESC to exit)")
+    print("  a / a<num>                             - Append text at end or before line <num> (e.g., a1 or a 1)")
+    print("  c<num>                                 - Change/edit an existing line (e.g., c1 or c 1)")
+    print("  ls / ls<num>                           - List all lines, a line, or a range (e.g., ls 1-5)")
+    print("  dl<num> / dl <r>                       - Delete a line or range of lines (e.g., dl1 or dl 2-5)")
+    print("  da                                     - Delete all lines")
+    print("  cp<num>                                - Duplicate a line below itself (e.g., cp1 or cp 1)")
+    print("  f <word>                               - Search for matching text in the document")
+    print("  rep <old>/<new>                        - Replace old text with new text")
+    print("  u / r                                  - Undo or redo the last change")
+    print("  st/stl/stw/stc                         - Show document statistics (all, lines, words, chars)")
+    print("  w / w <file>                           - Quick save active file, or save to <file>")
+    print("  ld <file>                              - Load a file")
+    print("  qw <file>                              - Save to <file> and exit")
+    print("  clear                                  - Clear screen view without losing document")
+    print("  q / qq                                 - Quit (with unsaved check) or force quit")
+    print("  info                                   - Show file, save status, and line count info")
+    print("  mv <from> <to> / <start>-<end> <to>    - Move a line to another position (e.g., mv 5 2 or mv 4-5 9)")
+    print("  j <start> <end>                        - Combine consecutive lines into one (e.g., j 2 4 or j 2-4)")
+    print("  cb                                     - Clear the buffer")
+    print("  ? or help                              - Show this help menu")
 
 def main():
     clear_screen()
@@ -285,7 +285,7 @@ def main():
         undo_stack.append(list(lines))
         redo_stack.clear()
 
-    print("--- Chill Editor v0.21.0 ---")
+    print("--- Chill Editor v0.22.0 ---")
     print("Type 'i' to write, '?' for help menu, 'st' for statistics, 'q' to quit.")
 
     while True:
@@ -669,22 +669,46 @@ def main():
 
         elif cmd == 'mv' or cmd.startswith("mv "):
             parts = cmd.split()
-            parsed, err = parse_line_pair(
-                parts,
-                len(lines),
-                "Invalid format. Use: mv <from> <to> (e.g., mv 5 2)",
-            )
-            if err:
-                print(err)
+            if len(parts) == 3 and "-" in parts[1]:
+                rng, err = parse_range(parts[1], len(lines))
+                if err:
+                    print(err)
+                    continue
+                if not parts[2].isdigit():
+                    print("Invalid format. Use: mv <from> <to> or mv <start>-<end> <to> (e.g., mv 5 2 or mv 2-4 7)")
+                to_line = int(parts[2])
+                if not (1 <= to_line <= len(lines)):
+                    print(f"Line number out of range. Current total lines: {len(lines)}.")
+                    continue
+
+                start_line, end_line = rng
+                if start_line <= to_line <= end_line:
+                    print(f"Target line {to_line} is already inside range {start_line}_{end_line}.")
+
+                save_state()
+                block = lines[start_line - 1:end_line]
+                del lines[start_line - 1:end_line]
+                insert_idx = (to_line - 1 - len(block)) if to_line > end_line else (to_line - 1)
+                lines[insert_idx:insert_idx] = block
+                print(f"Moved lines {start_line}-{end_line} to position {to_line}.")
             else:
-                from_line, to_line = parsed
-                if from_line == to_line:
-                    print(f"Line {from_line} is already at position {to_line}.")
+                parsed, err = parse_line_pair(
+                    parts,
+                    len(lines),
+                    "Invalid format. use: mv <from> <to> or mv <start>-<end> <to> (e.g., mv 6 1 or mv 1-9 4)"
+                )
+                if err:
+                    print(err)
                 else:
-                    save_state()
-                    moved_line = lines.pop(from_line - 1)
-                    lines.insert(to_line - 1, moved_line)
-                    print(f"Moved line {from_line} to line {to_line}.")
+                    from_line, to_line = parsed
+                    if from_line == to_line:
+                        print(f"Line {from_line} is already at position {to_line}.")
+                    else:
+                        save_state()
+                        moved_line = lines.pop(from_line - 1)
+                        lines.insert(to_line - 1, moved_line)
+                        print(f"Moved line {from_line} to line {to_line}.")
+
 
         elif cmd == 'j' or cmd.startswith('j '):
             arg = cmd[1:].strip()
@@ -710,6 +734,14 @@ def main():
                     merged = " ".join(lines[start_line - 1: end_line])
                     lines[start_line - 1: end_line] = [merged]
                     print(f"Merged lines {start_line} to {end_line}.")
+
+        elif cmd == 'cb':
+            if lines:
+                save_state()
+                lines.clear()
+                print("Buffer cleared.")
+            else:
+                print("Buffer already empty.")
 
         else:
             print(f"Unknown command: '{cmd}'")
