@@ -36,8 +36,9 @@ If you want to use Chill Editor, you must knowing commands of Chill. The Command
   - `cp<num>` for duplicate line below itself (e.g., cp1 or cp 1)
   - `clear` for clearing the view of Chill without losing document.
   - `info` for showing file, save status, and line information.
-  - `mv <from> <to>` Move a line to another position (e.g., mv 5 2)
+  - `mv <from> <to>` or 'mv <start>-<end> <to>` Move a line to another position (e.g., mv 5 2 or mv 6-7 1)
   - `?` or `help` for showing Chill Editor Help Commands.
+  - `cb` for clear the buffer
  
 ## How to Run (Linux)
 Now Linux is more easy, because it has binary file that added on Releases, you can install the binaries (the chill file python binary file is included in every releases) and no more `git clone`. But if you want classic method, you need Python 3 and Git on your Linux or WSL, follow these simple steps:
